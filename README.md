@@ -12,6 +12,20 @@ software. It can also show live which program reads and writes which file, like 
 
 Written in VB.NET (.NET 10, WinForms) for Windows 10 and 11 (x64).
 
+## Screenshots
+
+![Crashes page](docs/screenshots/crashes.png)
+
+| Event logs | Live activity |
+|---|---|
+| ![Event logs page](docs/screenshots/event-logs.png) | ![Live activity page](docs/screenshots/live-activity.png) |
+
+| Timeline | Ask an AI |
+|---|---|
+| ![Timeline page](docs/screenshots/timeline.png) | ![Ask an AI window](docs/screenshots/ask-ai.png) |
+
+*(Screenshots from the self-test on a GitHub Windows runner, a virtual machine, so there are no blue screens in them.)*
+
 ## Download
 
 Get `CrashScope-win-x64.zip` from the [latest release](https://github.com/polemarxos/CrashScope/releases/latest),

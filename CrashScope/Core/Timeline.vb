@@ -30,7 +30,7 @@ Namespace CrashScope
                     ' the same for an app crash that left a dump
                     If f.Key.StartsWith("AppCrash|") AndAlso appDumps.Any(Function(d) Math.Abs((d.Created - e.Time).TotalMinutes) < 3 AndAlso
                                                                            f.Key.Equals("AppCrash|" & AppOf(d), StringComparison.OrdinalIgnoreCase)) Then Continue For
-                    items.Add(New TimelineItem With {.Time = e.Time, .Kind = kind, .Title = f.Title,
+                    items.Add(New TimelineItem With {.Time = e.Time, .Kind = kind, .Title = f.Title, .Label = f.Category,
                                                      .Detail = FirstLine(e.Message), .Source = e.LogName & " / " & e.Provider & " / " & e.EventId})
                 Next
             Next
@@ -39,7 +39,7 @@ Namespace CrashScope
                 Dim k = ReliabilityKind(r)
                 If k = TimelineKind.Other Then Continue For
                 items.Add(New TimelineItem With {.Time = r.Time, .Kind = k,
-                                                 .Title = If(r.ProductName <> "", r.ProductName, r.SourceName),
+                                                 .Title = If(r.ProductName <> "", r.ProductName, ProductFromMessage(r.Message, r.SourceName)),
                                                  .Detail = FirstLine(r.Message), .Source = "Reliability history / " & r.SourceName})
             Next
 
@@ -71,6 +71,18 @@ Namespace CrashScope
         Private Function AppOf(d As DumpFile) As String
             Dim n As String = If(d.Analysis IsNot Nothing AndAlso d.Analysis.ProcessName <> "", d.Analysis.ProcessName, d.Hint)
             Return If(n, "").ToLowerInvariant()
+        End Function
+
+        ''' <summary>"Product: Foo 1.2 -- Installation completed successfully." gives "Foo 1.2".</summary>
+        Public Function ProductFromMessage(message As String, fallback As String) As String
+            Dim m As String = If(message, "").Trim()
+            If m.StartsWith("Product:", StringComparison.OrdinalIgnoreCase) Then
+                Dim t As String = m.Substring(8).Trim()
+                Dim i As Integer = t.IndexOf(" -- ", StringComparison.Ordinal)
+                If i > 0 Then t = t.Substring(0, i)
+                If t <> "" Then Return t
+            End If
+            Return fallback
         End Function
 
         Public Function FirstLine(text As String) As String

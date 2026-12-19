@@ -97,6 +97,15 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub TimelineLabelsAndProductNames()
+            Assert.Equal("Foo App 1.2", Timeline.ProductFromMessage("Product: Foo App 1.2 -- Installation completed successfully.", "MsiInstaller"))
+            Assert.Equal("MsiInstaller", Timeline.ProductFromMessage("Something else", "MsiInstaller"))
+            Dim f = EventKnowledge.Analyze({Ev("System", "Service Control Manager", 7031, DateTime.Now, "x", {"Some Service"})})
+            Dim items = Timeline.Build(Nothing, f, Nothing)
+            Assert.Equal("Service", items(0).KindText)
+        End Sub
+
+        <Fact>
         Public Sub EventsBeforeCrashWindow()
             Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
             Dim evs = {Ev("System", "a", 1, t.AddMinutes(-30)), Ev("System", "b", 1, t.AddMinutes(-5)), Ev("System", "c", 1, t.AddSeconds(30)), Ev("System", "d", 1, t.AddMinutes(5))}

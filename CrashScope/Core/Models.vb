@@ -230,9 +230,12 @@ Namespace CrashScope
         Public Property Title As String = ""
         Public Property Detail As String = ""
         Public Property Source As String = ""
+        ''' <summary>Shown instead of "Other" (e.g. "Service").</summary>
+        Public Property Label As String = ""
 
         Public ReadOnly Property KindText As String
             Get
+                If Kind = TimelineKind.Other AndAlso Label <> "" Then Return Label
                 Select Case Kind
                     Case TimelineKind.BlueScreen : Return "Blue screen"
                     Case TimelineKind.DriverHang : Return "Driver hang"
