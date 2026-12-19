@@ -80,6 +80,32 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub ProgramRulesNamesAndMicrosoft()
+            Assert.Equal("System (Windows)", ProgramRules.DisplayName("System", 4))
+            Assert.Equal("chrome.exe", ProgramRules.DisplayName("chrome.exe", 3108))
+            Assert.StartsWith("(no file name - file system data on disk 2", ProgramRules.DisplayFile("(disk 2, no file name)"))
+            Assert.Equal("C:\a.txt", ProgramRules.DisplayFile("C:\a.txt"))
+            Assert.True(ProgramRules.IsMicrosoft(4, "System", "", "", "C:\Windows"))
+            Assert.True(ProgramRules.IsMicrosoft(500, "Registry", "", "", "C:\Windows"))
+            Assert.True(ProgramRules.IsMicrosoft(500, "svchost.exe", "C:\Windows\System32\svchost.exe", "", "C:\Windows"))
+            Assert.True(ProgramRules.IsMicrosoft(500, "MSPCManagerCore.exe", "C:\Program Files\WindowsApps\x\MSPCManagerCore.exe", "Microsoft Corporation", "C:\Windows"))
+            Assert.False(ProgramRules.IsMicrosoft(500, "chrome.exe", "C:\Program Files\Google\Chrome\chrome.exe", "Google LLC", "C:\Windows"))
+            Assert.False(ProgramRules.IsMicrosoft(500, "evil.exe", "C:\Windowsfake\evil.exe", "Not signed", "C:\Windows"))
+            Assert.False(ProgramRules.IsMicrosoft(500, "x.exe", "", "Microsoftish Ltd", "C:\Windows"))
+        End Sub
+
+        <Fact>
+        Public Sub ProgramRulesCommandLineAndCertificates()
+            Assert.Equal("C:\Program Files\App\a.exe", ProgramRules.PathFromCommandLine("""C:\Program Files\App\a.exe"" --flag"))
+            Assert.Equal("C:\Tools\b.exe", ProgramRules.PathFromCommandLine("C:\Tools\b.exe -x"))
+            Assert.Equal("", ProgramRules.PathFromCommandLine(""))
+            Assert.Equal("Microsoft Corporation", ProgramRules.OrganizationOf("CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"))
+            Assert.Equal("Google LLC", ProgramRules.OrganizationOf("CN=Google LLC, O=Google LLC, L=Mountain View"))
+            Assert.Equal("Big, Inc.", ProgramRules.OrganizationOf("CN=x, O=""Big, Inc."", C=US"))
+            Assert.Equal("Only Name", ProgramRules.OrganizationOf("CN=Only Name"))
+        End Sub
+
+        <Fact>
         Public Sub FormatsBytes()
             Assert.Equal("512 B", IoAggregator.FormatBytes(512))
             Assert.Equal("1.00 KB", IoAggregator.FormatBytes(1024))

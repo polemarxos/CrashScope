@@ -72,7 +72,9 @@ list. Crashes that start right after an install or update often come from it.
 
 Shows which program reads and writes which file right now, using the Windows kernel trace (like Resource Monitor's
 Disk tab): read and write speed, totals and disk response time. Filter, pause, group by program, and record to a CSV
-file. Programs writing more than 10 MB/s are shown in red, more than 1 MB/s in amber. A second mode shows every file
+file. Programs writing more than 10 MB/s are shown in red, more than 1 MB/s in amber. Every program's full path and publisher
+(who signed it) are shown; right-click a row to open its file location or Properties, copy paths or search the web for it, and
+tick *Hide Windows and Microsoft programs* to see only the rest. A second mode shows every file
 read and write, also those served from the cache.
 
 ### Fix buttons

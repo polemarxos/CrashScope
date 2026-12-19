@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- Live activity: the full path and the publisher (who signed it) of every program, also shown when you hover over a row.
+- Live activity: right-click a row to open the program's file location, its Properties, copy its path, open the folder of the file being written, copy the file path, or search the web for the program.
+- Live activity: "Hide Windows and Microsoft programs" so other programs stand out.
+- "System" is shown as "System (Windows)" with an explanation of what it writes, and rows without a file name say why.
+
 ## 1.2.0
 
 - Event logs page: "Ask AI..." for any event (a ZIP with every occurrence, the events before the last one and your PC's details, plus a prompt), like on the Crashes page.

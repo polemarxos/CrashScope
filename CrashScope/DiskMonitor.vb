@@ -31,6 +31,9 @@ Namespace CrashScope
 
         Public Property LastError As String = ""
 
+        ''' <summary>Program paths and publishers of the processes seen.</summary>
+        Public ReadOnly Property Programs As New ProgramInfoCache()
+
         Public Sub New(aggregator As IoAggregator)
             _agg = aggregator
         End Sub
@@ -69,8 +72,14 @@ Namespace CrashScope
                     AddHandler k.FileIORead, Sub(d As FileIOReadWriteTraceData) OnFile(d, False)
                     AddHandler k.FileIOWrite, Sub(d As FileIOReadWriteTraceData) OnFile(d, True)
                 End If
-                AddHandler k.ProcessStart, Sub(d As ProcessTraceData) _names(d.ProcessID) = ProcessFile(d.ImageFileName)
-                AddHandler k.ProcessDCStart, Sub(d As ProcessTraceData) _names(d.ProcessID) = ProcessFile(d.ImageFileName)
+                AddHandler k.ProcessStart, Sub(d As ProcessTraceData)
+                                               _names(d.ProcessID) = ProcessFile(d.ImageFileName)
+                                               Programs.Seen(d.ProcessID, ProcessFile(d.ImageFileName), d.CommandLine)
+                                           End Sub
+                AddHandler k.ProcessDCStart, Sub(d As ProcessTraceData)
+                                                 _names(d.ProcessID) = ProcessFile(d.ImageFileName)
+                                                 Programs.Seen(d.ProcessID, ProcessFile(d.ImageFileName), d.CommandLine)
+                                             End Sub
 
                 Dim s = _session
                 _thread = New Thread(Sub()
@@ -119,6 +128,7 @@ Namespace CrashScope
                 End Try
             End If
             _names(pid) = n
+            Programs.Seen(pid, n)
             Return n
         End Function
 

@@ -221,6 +221,12 @@ Namespace CrashScope
                         Await Task.Delay(2000)
                         Snap(Me, IO.Path.Combine(SelfTestDir, "4b-live-grouped.png"))
                         _live.SetGroupForTest(False)
+                        say("live programs: " & _live.TestPrograms())
+                        _live.SetHideForTest(True)
+                        Await Task.Delay(1500)
+                        Snap(Me, IO.Path.Combine(SelfTestDir, "4c-live-hide-microsoft.png"))
+                        say("live with Microsoft hidden: " & _live.TestSummary())
+                        _live.SetHideForTest(False)
                     End If
                 Next
                 _nav.SelectedIndex = 0
