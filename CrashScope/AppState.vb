@@ -39,7 +39,11 @@ Namespace CrashScope
 
         Public Async Function LoadReliabilityAsync() As Task
             Dim days As Integer = Settings.EventDays
-            Reliability = Await Task.Run(Function() SystemQueries.ReadReliability(days))
+            Reliability = Await Task.Run(Function()
+                                             Dim r = SystemQueries.ReadReliability(days)
+                                             If r.Count = 0 Then r = EventReader.ReadInstalls(days, CancellationToken.None)
+                                             Return r
+                                         End Function)
             RaiseEvent ReliabilityChanged(Me, EventArgs.Empty)
         End Function
 

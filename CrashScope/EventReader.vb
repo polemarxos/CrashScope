@@ -25,6 +25,21 @@ Namespace CrashScope
             Return result
         End Function
 
+        ''' <summary>
+        ''' Installs, removals and Windows updates from the event logs, in the same shape as the reliability history.
+        ''' Used when the reliability history can't be read (it is turned off by default on Windows Server).
+        ''' </summary>
+        Public Function ReadInstalls(days As Integer, ct As CancellationToken) As List(Of ReliabilityRecord)
+            Dim ms As Long = CLng(days) * 24L * 3600L * 1000L
+            Dim since As String = " and TimeCreated[timediff(@SystemTime) <= " & ms & "]"
+            Dim evs As New List(Of LogEvent)
+            evs.AddRange(Query("Application", "Provider[@Name='MsiInstaller'] and (EventID=1033 or EventID=1034 or EventID=11707 or EventID=11724)" & since, 1000, ct))
+            evs.AddRange(Query("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and (EventID=19 or EventID=20)" & since, 1000, ct))
+            Return evs.Select(Function(e) New ReliabilityRecord With {
+                .Time = e.Time, .SourceName = e.Provider, .EventId = e.EventId, .Message = e.Message,
+                .ProductName = If((e.EventId = 1033 OrElse e.EventId = 1034 OrElse e.EventId = 19 OrElse e.EventId = 20) AndAlso e.Properties.Count > 0, e.Properties(0), "")}).ToList()
+        End Function
+
         Public Function Chunks(ids As Integer(), size As Integer) As List(Of Integer())
             Dim l As New List(Of Integer())
             For i As Integer = 0 To ids.Length - 1 Step size
