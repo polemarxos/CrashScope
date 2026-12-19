@@ -70,10 +70,36 @@ Namespace CrashScope
                 lv.Columns.Add(parts(0), w)
             Next
             AddHandler lv.DrawColumnHeader, Sub(s, e) ListPainter.DrawHeader(e, lv.SortColumn, lv.SortAscending)
-            AddHandler lv.DrawItem, Sub(s, e) e.DrawDefault = True
-            AddHandler lv.DrawSubItem, Sub(s, e) e.DrawDefault = True
+            ' rows are drawn here too, so selection and text colors follow the theme (the default drawing uses black
+            ' text on the selection when the list doesn't have the focus, which is unreadable in the dark theme)
+            AddHandler lv.DrawItem, Sub(s, e) e.DrawDefault = False
+            AddHandler lv.DrawSubItem, AddressOf DrawRow
             Return lv
         End Function
+
+        Private Sub DrawRow(sender As Object, e As DrawListViewSubItemEventArgs)
+            Dim lv = DirectCast(sender, ListView)
+            If e.Item Is Nothing OrElse e.SubItem Is Nothing Then
+                e.DrawDefault = True
+                Return
+            End If
+            Dim g = e.Graphics
+            Dim r As Rectangle = e.Bounds
+            ListPainter.DrawCellBack(g, r, e.Item.Selected, e.ItemIndex)
+            Dim pad As Integer = Dpx(6)
+            If e.ColumnIndex = 0 AndAlso lv.CheckBoxes Then
+                Dim box As Integer = Dpx(13)
+                Dim pt As New Point(r.X + Dpx(4), r.Y + (r.Height - box) \ 2)
+                CheckBoxRenderer.DrawCheckBox(g, pt, If(e.Item.Checked, VisualStyles.CheckBoxState.CheckedNormal, VisualStyles.CheckBoxState.UncheckedNormal))
+                pad = Dpx(4) + box + Dpx(6)
+            End If
+            Dim useItem As Boolean = e.Item.UseItemStyleForSubItems OrElse e.ColumnIndex = 0
+            Dim color As Color = If(useItem, e.Item.ForeColor, e.SubItem.ForeColor)
+            If color.IsEmpty OrElse color = SystemColors.WindowText OrElse color = SystemColors.ControlText OrElse color = lv.ForeColor Then color = UiTheme.TextPrimary
+            Dim font As Font = If(useItem, e.Item.Font, e.SubItem.Font)
+            If font Is Nothing Then font = lv.Font
+            TextRenderer.DrawText(g, e.SubItem.Text, font, New Rectangle(r.X + pad, r.Y, Math.Max(1, r.Width - pad - Dpx(4)), r.Height), color, ListPainter.CellFlags)
+        End Sub
 
         Public Function Toolbar() As FlowLayoutPanel
             Return New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(52), .Padding = Ui.DpxPad(14, 10, 14, 8),

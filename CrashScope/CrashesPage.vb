@@ -341,6 +341,16 @@ Namespace CrashScope
                                             .Size = New Size(ParaWidth(), Ui.Dpx(260)), .Text = a.RawOutput.Replace(vbLf, vbCrLf).Replace(vbCr & vbCrLf, vbCrLf),
                                             .BorderStyle = BorderStyle.FixedSingle}
                 _detail.Controls.Add(_output)
+                ' start at the analysis itself, not at the debugger's start-up messages
+                Dim at As Integer = _output.Text.IndexOf("Bugcheck Analysis", StringComparison.Ordinal)
+                If at < 0 Then at = _output.Text.IndexOf("Exception Analysis", StringComparison.Ordinal)
+                If at > 0 Then
+                    Dim lineStart As Integer = _output.Text.LastIndexOf(vbLf, Math.Max(0, _output.Text.LastIndexOf(vbLf, at) - 1))
+                    _output.SelectionStart = Math.Max(0, lineStart + 1)
+                    _output.SelectionLength = 0
+                    Dim box = _output
+                    AddHandler box.HandleCreated, Sub() box.BeginInvoke(Sub() box.ScrollToCaret())
+                End If
             End If
 
             _detail.ResumeLayout()
@@ -366,6 +376,7 @@ Namespace CrashScope
             Next
             If evs.Count = 0 Then target.Items.Add(New ListViewItem({"", "", "No warnings or errors in that time.", ""}))
             target.EndUpdate()
+            If evs.Count > 0 Then target.Items(0).Selected = True
         End Sub
 
         Public Function EventsBefore(d As DumpFile) As List(Of LogEvent)

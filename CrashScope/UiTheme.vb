@@ -361,7 +361,8 @@ Namespace CrashScope
         Private Sub ApplyNative(c As Control)
             Try
                 If _dark Then
-                    Dim theme As String = If(TypeOf c Is ComboBox OrElse TypeOf c Is TextBox, "DarkMode_CFD", "DarkMode_Explorer")
+                    ' ItemsView is the dark look of Explorer's file list (Explorer would draw column lines down the empty area)
+                    Dim theme As String = If(TypeOf c Is ComboBox OrElse TypeOf c Is TextBox, "DarkMode_CFD", If(TypeOf c Is ListView, "DarkMode_ItemsView", "DarkMode_Explorer"))
                     SetWindowTheme(c.Handle, theme, Nothing)
                 Else
                     SetWindowTheme(c.Handle, Nothing, Nothing)
