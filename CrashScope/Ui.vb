@@ -8,6 +8,31 @@ Namespace CrashScope
     ''' <summary>Small factory helpers so every page builds its controls the same way (and the theme can restyle them).</summary>
     Public Module Ui
 
+        ''' <summary>Display scale (1 at 100 %, 1.5 at 150 %). Sizes in this app are written for 100 % and pass through Dpx().</summary>
+        Public ReadOnly Factor As Single = ReadFactor()
+
+        Private Function ReadFactor() As Single
+            Try
+                Using g = Graphics.FromHwnd(IntPtr.Zero)
+                    Return Math.Max(1.0F, g.DpiX / 96.0F)
+                End Using
+            Catch
+                Return 1.0F
+            End Try
+        End Function
+
+        Public Function Dpx(n As Integer) As Integer
+            Return CInt(Math.Round(n * Factor))
+        End Function
+
+        Public Function DpxPad(l As Integer, t As Integer, r As Integer, b As Integer) As Padding
+            Return New Padding(Dpx(l), Dpx(t), Dpx(r), Dpx(b))
+        End Function
+
+        Public Function DpxSize(w As Integer, h As Integer) As Size
+            Return New Size(Dpx(w), Dpx(h))
+        End Function
+
         Public ReadOnly FontTitle As New Font("Segoe UI Semibold", 15.0F)
         Public ReadOnly FontSection As New Font("Segoe UI Semibold", 10.5F)
         Public ReadOnly FontBody As New Font("Segoe UI", 9.75F)
@@ -16,16 +41,16 @@ Namespace CrashScope
         Public ReadOnly FontMono As New Font("Consolas", 9.0F)
 
         Public Function Btn(text As String, kind As ButtonKind, Optional width As Integer = 0) As Button
-            Dim b As New Button With {.Text = text, .Tag = kind, .AutoSize = False, .Height = 32, .Margin = New Padding(0, 0, 8, 0)}
+            Dim b As New Button With {.Text = text, .Tag = kind, .AutoSize = False, .Height = Ui.Dpx(32), .Margin = Ui.DpxPad(0, 0, 8, 0)}
             UiTheme.StyleButton(b, kind)
-            b.Height = 32
-            b.Width = If(width > 0, width, TextRenderer.MeasureText(text, b.Font).Width + 30)
+            b.Height = Ui.Dpx(32)
+            b.Width = If(width > 0, Dpx(width), TextRenderer.MeasureText(text, b.Font).Width + Dpx(30))
             Return b
         End Function
 
         Public Function Lbl(text As String, Optional font As Font = Nothing, Optional role As String = Nothing) As Label
             Return New Label With {.Text = text, .AutoSize = True, .Font = If(font, FontBody), .Tag = role,
-                                   .Margin = New Padding(0, 0, 0, 6), .UseMnemonic = False}
+                                   .Margin = Ui.DpxPad(0, 0, 0, 6), .UseMnemonic = False}
         End Function
 
         ''' <summary>A label that wraps at the given width (updated by the page when it resizes).</summary>
@@ -41,7 +66,7 @@ Namespace CrashScope
                                                  .BorderStyle = BorderStyle.None, .Font = FontBody, .OwnerDraw = True, .Dock = DockStyle.Fill}
             For Each c In columns
                 Dim parts = c.Split("|"c)
-                Dim w As Integer = If(parts.Length > 1, Integer.Parse(parts(1)), 120)
+                Dim w As Integer = Dpx(If(parts.Length > 1, Integer.Parse(parts(1)), 120))
                 lv.Columns.Add(parts(0), w)
             Next
             AddHandler lv.DrawColumnHeader, Sub(s, e) ListPainter.DrawHeader(e, lv.SortColumn, lv.SortAscending)
@@ -51,14 +76,14 @@ Namespace CrashScope
         End Function
 
         Public Function Toolbar() As FlowLayoutPanel
-            Return New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(14, 10, 14, 8),
+            Return New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(52), .Padding = Ui.DpxPad(14, 10, 14, 8),
                                              .WrapContents = False, .AutoScroll = False, .Tag = "card"}
         End Function
 
         ''' <summary>A vertical, scrolling stack of controls (the detail panes).</summary>
         Public Function Stack() As FlowLayoutPanel
             Return New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False,
-                                             .AutoScroll = True, .Padding = New Padding(18, 14, 18, 18), .Tag = "card"}
+                                             .AutoScroll = True, .Padding = Ui.DpxPad(18, 14, 18, 18), .Tag = "card"}
         End Function
 
         ''' <summary>A side-by-side split whose divider follows the theme.</summary>
@@ -79,7 +104,7 @@ Namespace CrashScope
         End Sub
 
         Public Function Gap(h As Integer) As Control
-            Return New Panel With {.Height = h, .Width = 10, .Margin = Padding.Empty}
+            Return New Panel With {.Height = h, .Width = Ui.Dpx(10), .Margin = Padding.Empty}
         End Function
 
         Public Function VerdictColor(v As Verdict) As Color
@@ -101,9 +126,9 @@ Namespace CrashScope
         End Function
 
         Public Function Pill(text As String, color As Color) As PillLabel
-            Dim p As New PillLabel With {.Text = text, .PillColor = color, .Tag = "keep", .Margin = New Padding(0, 2, 0, 10)}
-            Dim w As Integer = TextRenderer.MeasureText(text, p.Font).Width + 28
-            p.Size = New Size(w, 26)
+            Dim p As New PillLabel With {.Text = text, .PillColor = color, .Tag = "keep", .Margin = Ui.DpxPad(0, 2, 0, 10)}
+            Dim w As Integer = TextRenderer.MeasureText(text, p.Font).Width + Dpx(28)
+            p.Size = New Size(w, Ui.Dpx(26))
             Return p
         End Function
 

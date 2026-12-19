@@ -28,14 +28,14 @@ Namespace CrashScope
             Text = "Ask an AI about this crash"
             Icon = UiTheme.AppIcon()
             StartPosition = FormStartPosition.CenterParent
-            Size = New Size(780, 760)
-            MinimumSize = New Size(640, 560)
+            Size = Ui.DpxSize(780, 760)
+            MinimumSize = Ui.DpxSize(640, 560)
             Font = Ui.FontBody
             ShowInTaskbar = False
             MinimizeBox = False
 
             Dim stack = Ui.Stack()
-            Dim w As Integer = 700
+            Dim w As Integer = Ui.Dpx(700)
             Dim paras As New List(Of Label)
             Dim add = Function(c As Control) As Control
                           stack.Controls.Add(c)
@@ -52,16 +52,16 @@ Namespace CrashScope
 
             Dim isBig As Boolean = d.Size > 200L * 1024 * 1024
             _includeDump = New CheckBox With {.Text = "Include the dump file itself (" & IoAggregator.FormatBytes(d.Size) & ")", .AutoSize = True, .Checked = Not isBig,
-                                              .Margin = New Padding(0, 8, 0, 2)}
+                                              .Margin = Ui.DpxPad(0, 8, 0, 2)}
             add(_includeDump)
             add(Ui.Para(If(isBig, "This dump is large; most AI chats won't accept it. The text files are usually enough.",
                            "Online AIs that can run code may read it. Local AIs can't read .dmp files - they use the text files."), w, Ui.FontSmall, "muted"))
             _anon = New CheckBox With {.Text = "Hide my user name and PC name in the text files", .AutoSize = True, .Checked = _state.Settings.AnonymizeAi,
-                                       .Margin = New Padding(0, 8, 0, 2)}
+                                       .Margin = Ui.DpxPad(0, 8, 0, 2)}
             add(_anon)
             add(Ui.Para("The dump file itself is a snapshot of memory and can still contain personal data (file names, parts of documents). Leave it out if that matters to you.", w, Ui.FontSmall, "muted"))
 
-            Dim row As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = New Padding(0, 10, 0, 6), .Tag = "card"}
+            Dim row As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .Margin = Ui.DpxPad(0, 10, 0, 6), .Tag = "card"}
             _btnZip = Ui.Btn("Create ZIP...", ButtonKind.Primary)
             Dim bCopy = Ui.Btn("Copy prompt", ButtonKind.Neutral)
             row.Controls.AddRange({_btnZip, bCopy})
@@ -70,22 +70,22 @@ Namespace CrashScope
             add(_status)
 
             add(Ui.Lbl("Prompt", Ui.FontSection))
-            _prompt = New TextBox With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Vertical, .Size = New Size(w, 170), .Font = Ui.FontSmall,
+            _prompt = New TextBox With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Vertical, .Size = New Size(w, Ui.Dpx(170)), .Font = Ui.FontSmall,
                                         .BorderStyle = BorderStyle.FixedSingle}
             add(_prompt)
 
             Dim which = Ui.Lbl("Which AI should I use?", Ui.FontSection)
-            which.Margin = New Padding(0, 14, 0, 4)
+            which.Margin = Ui.DpxPad(0, 14, 0, 4)
             add(which)
             add(Ui.Para(ChrW(&H2022) & " Online AI (ChatGPT, Claude, Gemini, Copilot): the strongest models and the best answers; most can open the ZIP. " &
                         "Your crash data is sent to that company.", w))
             add(Ui.Para(ChrW(&H2022) & " Offline AI on this PC: private - nothing leaves your computer. We recommend LocalMind, a free app that runs AI models " &
                         "on your own PC (a graphics card with 8 GB or more works best). Paste the prompt and the text files from the ZIP into its chat.", w))
-            Dim link As New LinkLabel With {.Text = "Get LocalMind (github.com/polemarxos/LocalMind)", .AutoSize = True, .Margin = New Padding(12, 2, 0, 10)}
+            Dim link As New LinkLabel With {.Text = "Get LocalMind (github.com/polemarxos/LocalMind)", .AutoSize = True, .Margin = Ui.DpxPad(12, 2, 0, 10)}
             AddHandler link.LinkClicked, Sub() FixRunner.OpenUrl(AiPrompt.LocalMindUrl)
             add(link)
 
-            Dim bottom As New FlowLayoutPanel With {.Dock = DockStyle.Bottom, .Height = 52, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(14, 10, 14, 8), .Tag = "card"}
+            Dim bottom As New FlowLayoutPanel With {.Dock = DockStyle.Bottom, .Height = Ui.Dpx(52), .FlowDirection = FlowDirection.RightToLeft, .Padding = Ui.DpxPad(14, 10, 14, 8), .Tag = "card"}
             Dim bClose = Ui.Btn("Close", ButtonKind.Neutral, 100)
             bClose.DialogResult = DialogResult.Cancel
             bottom.Controls.Add(bClose)

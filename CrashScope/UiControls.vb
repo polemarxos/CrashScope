@@ -176,7 +176,7 @@ Namespace CrashScope
         Public Sub New()
             SetStyle(ControlStyles.AllPaintingInWmPaint Or ControlStyles.UserPaint Or
                      ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
-            Height = 44
+            Height = Ui.Dpx(44)
             Dock = DockStyle.Top
         End Sub
 

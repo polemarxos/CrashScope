@@ -31,6 +31,9 @@ Namespace CrashScope
                                                                             "CrashScope", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                                                         End Sub
                 UiTheme.SetMode(CType(AppSettings.Load().Theme, ThemeMode))
+                ' --theme dark|light (used by the self-test to check both looks)
+                Dim t As Integer = Array.FindIndex(args, Function(a) a.Equals("--theme", StringComparison.OrdinalIgnoreCase))
+                If t >= 0 AndAlso t + 1 < args.Length Then UiTheme.SetMode(If(args(t + 1).Equals("dark", StringComparison.OrdinalIgnoreCase), ThemeMode.Dark, ThemeMode.Light))
                 Dim form As New MainForm()
                 ' --selftest <folder>: used by the CI screenshot workflow
                 Dim i As Integer = Array.FindIndex(args, Function(a) a.Equals("--selftest", StringComparison.OrdinalIgnoreCase))

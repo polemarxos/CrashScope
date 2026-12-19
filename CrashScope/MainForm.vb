@@ -31,14 +31,14 @@ Namespace CrashScope
         Public Sub New()
             Text = "CrashScope"
             Icon = UiTheme.AppIcon()
-            Size = New Size(1280, 820)
-            MinimumSize = New Size(980, 640)
+            Size = Ui.DpxSize(1280, 820)
+            MinimumSize = Ui.DpxSize(980, 640)
             StartPosition = FormStartPosition.CenterScreen
             Font = Ui.FontBody
 
             ' ---- header ----
-            Dim header As New Panel With {.Dock = DockStyle.Top, .Height = 66, .Tag = "header"}
-            Dim pic As New PictureBox With {.Size = New Size(44, 44), .Location = New Point(16, 11), .SizeMode = PictureBoxSizeMode.Zoom, .BackColor = Color.Transparent}
+            Dim header As New Panel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(66), .Tag = "header"}
+            Dim pic As New PictureBox With {.Size = Ui.DpxSize(44, 44), .Location = New Point(Ui.Dpx(16), Ui.Dpx(11)), .SizeMode = PictureBoxSizeMode.Zoom, .BackColor = Color.Transparent}
             Try
                 Using s = GetType(MainForm).Assembly.GetManifestResourceStream("app.ico")
                     If s IsNot Nothing Then
@@ -49,12 +49,12 @@ Namespace CrashScope
                 End Using
             Catch
             End Try
-            Dim title As New Label With {.Text = "CrashScope", .Font = New Font("Segoe UI Semibold", 15.0F), .AutoSize = True, .Location = New Point(68, 8),
+            Dim title As New Label With {.Text = "CrashScope", .Font = New Font("Segoe UI Semibold", 15.0F), .AutoSize = True, .Location = New Point(Ui.Dpx(68), Ui.Dpx(8)),
                                          .ForeColor = Color.White, .BackColor = Color.Transparent, .Tag = "keep"}
             Dim subtitle As New Label With {.Text = "Finds out why Windows or an app crashed  " & ChrW(&H2022) & "  version " & Updater.CurrentVersion().ToString(),
-                                            .Font = Ui.FontSmall, .AutoSize = True, .Location = New Point(70, 38), .ForeColor = Color.FromArgb(156, 163, 175),
+                                            .Font = Ui.FontSmall, .AutoSize = True, .Location = New Point(Ui.Dpx(70), Ui.Dpx(38)), .ForeColor = Color.FromArgb(156, 163, 175),
                                             .BackColor = Color.Transparent, .Tag = "keep"}
-            Dim right As New FlowLayoutPanel With {.Dock = DockStyle.Right, .FlowDirection = FlowDirection.RightToLeft, .Width = 420, .Padding = New Padding(0, 16, 14, 0),
+            Dim right As New FlowLayoutPanel With {.Dock = DockStyle.Right, .FlowDirection = FlowDirection.RightToLeft, .Width = Ui.Dpx(420), .Padding = Ui.DpxPad(0, 16, 14, 0),
                                                    .BackColor = Color.Transparent, .Tag = "keep", .WrapContents = False}
             Dim bUpdate = Ui.Btn("Check for updates", ButtonKind.Header)
             Dim bReport = Ui.Btn("Export report...", ButtonKind.Header)
@@ -64,9 +64,9 @@ Namespace CrashScope
             AddHandler bReport.Click, AddressOf ExportReport
 
             ' ---- update banner ----
-            _banner = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 46, .Padding = New Padding(14, 8, 14, 4), .Visible = False, .WrapContents = False, .Tag = "card"}
+            _banner = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(46), .Padding = Ui.DpxPad(14, 8, 14, 4), .Visible = False, .WrapContents = False, .Tag = "card"}
             _bannerText = Ui.Lbl("", Ui.FontBold)
-            _bannerText.Margin = New Padding(0, 7, 12, 0)
+            _bannerText.Margin = Ui.DpxPad(0, 7, 12, 0)
             Dim bNow = Ui.Btn("Update now", ButtonKind.Primary)
             Dim bNotes = Ui.Btn("What's new", ButtonKind.Neutral)
             Dim bLater = Ui.Btn("Later", ButtonKind.Neutral)
@@ -122,6 +122,11 @@ Namespace CrashScope
             _statusLabel.Text = text
         End Sub
 
+        Protected Overrides Sub OnLoad(e As EventArgs)
+            MyBase.OnLoad(e)
+            UiTheme.FitToScreen(Me)       ' at 150 % the window could be larger than the screen
+        End Sub
+
         Protected Overrides Async Sub OnShown(e As EventArgs)
             MyBase.OnShown(e)
             SetStatus("Looking for crash dumps and reading the event logs...")
@@ -152,7 +157,7 @@ Namespace CrashScope
             Try
                 IO.Directory.CreateDirectory(SelfTestDir)
                 _crashes.Unattended = True
-                say("version " & Updater.CurrentVersion().ToString())
+                say("version " & Updater.CurrentVersion().ToString() & ", display scale " & Ui.Factor)
                 say("dumps: " & _state.Dumps.Count & " - " & String.Join(" | ", _state.Dumps.Take(5).Select(Function(d) d.KindText & ": " & d.Analysis.Title & " [" & d.Path & "]")))
                 say("event findings: " & _state.Findings.Count & " - " & String.Join(" | ", _state.Findings.Take(8).Select(Function(f) f.Title & " x" & f.Count)))
                 say("reliability records: " & _state.Reliability.Count)
@@ -198,6 +203,21 @@ Namespace CrashScope
                         Await Task.Delay(1500)
                     End If
                     Snap(Me, IO.Path.Combine(SelfTestDir, names(i) & ".png"))
+                    ' the lower part of the detail panes, and the grouped live view
+                    If i = 0 Then
+                        _crashes.ScrollDetailToEnd()
+                        Await Task.Delay(800)
+                        Snap(Me, IO.Path.Combine(SelfTestDir, "1b-crash-details.png"))
+                    ElseIf i = 1 Then
+                        _events.ScrollDetailToEnd()
+                        Await Task.Delay(800)
+                        Snap(Me, IO.Path.Combine(SelfTestDir, "2b-event-details.png"))
+                    ElseIf i = 3 Then
+                        _live.SetGroupForTest(True)
+                        Await Task.Delay(2000)
+                        Snap(Me, IO.Path.Combine(SelfTestDir, "4b-live-grouped.png"))
+                        _live.SetGroupForTest(False)
+                    End If
                 Next
                 _nav.SelectedIndex = 0
 

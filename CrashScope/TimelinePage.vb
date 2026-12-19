@@ -25,14 +25,14 @@ Namespace CrashScope
 
             Dim tb = Ui.Toolbar()
             Dim lShow = Ui.Lbl("Show", Ui.FontBody)
-            lShow.Margin = New Padding(0, 7, 6, 0)
-            _filter = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 230, .Font = Ui.FontBody, .Margin = New Padding(0, 3, 10, 0)}
+            lShow.Margin = Ui.DpxPad(0, 7, 6, 0)
+            _filter = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = Ui.Dpx(230), .Font = Ui.FontBody, .Margin = Ui.DpxPad(0, 3, 10, 0)}
             _filter.Items.AddRange({"Everything", "Crashes and restarts", "Hardware and disk errors", "Installs and updates"})
             _filter.SelectedIndex = 0
             _lbl = Ui.Lbl("", Ui.FontBody, "muted")
-            _lbl.Margin = New Padding(8, 8, 0, 0)
+            _lbl.Margin = Ui.DpxPad(8, 8, 0, 0)
             Dim hint = Ui.Lbl("Tip: crashes that start right after an install or update often come from it. Double-click a crash to open it.", Ui.FontSmall, "muted")
-            hint.Margin = New Padding(16, 9, 0, 0)
+            hint.Margin = Ui.DpxPad(16, 9, 0, 0)
             tb.Controls.AddRange({lShow, _filter, _lbl, hint})
             AddHandler _filter.SelectedIndexChanged, Sub() Fill()
 

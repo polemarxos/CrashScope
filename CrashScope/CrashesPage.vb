@@ -67,7 +67,7 @@ Namespace CrashScope
             Dim bOlder = Ui.Btn("Tick older than 30 days", ButtonKind.Neutral)
             Dim bDelete = Ui.Btn("Delete ticked...", ButtonKind.DangerOutline)
             _lblCount = Ui.Lbl("", Ui.FontBody, "muted")
-            _lblCount.Margin = New Padding(8, 8, 0, 0)
+            _lblCount.Margin = Ui.DpxPad(8, 8, 0, 0)
             tb.Controls.AddRange({bRefresh, bOpen, _btnAnalyzeAll, bOlder, bDelete, _lblCount})
             AddHandler bRefresh.Click, Async Sub() Await RefreshAsync()
             AddHandler bOpen.Click, AddressOf OpenDump
@@ -75,7 +75,7 @@ Namespace CrashScope
             AddHandler bOlder.Click, AddressOf TickOlder
             AddHandler bDelete.Click, AddressOf DeleteTicked
 
-            _overallBox = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 46, .Padding = New Padding(14, 8, 14, 4), .WrapContents = False, .Tag = "card"}
+            _overallBox = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(46), .Padding = Ui.DpxPad(14, 8, 14, 4), .WrapContents = False, .Tag = "card"}
 
             _list = Ui.List("When|130", "What happened|300", "Blamed file|150", "Type|110", "Size|75")
             _list.CheckBoxes = True
@@ -114,8 +114,7 @@ Namespace CrashScope
             Next
             _list.EndUpdate()
             Dim n As Integer = _state.Dumps.Count
-            Dim notAnalyzed As Integer = _state.Dumps.Where(Function(d) d.Analysis Is Nothing OrElse d.Analysis.RawOutput = "").Count()
-            _lblCount.Text = If(n = 0, "No crash dumps found", n & " dump(s)" & If(notAnalyzed > 0, ", " & notAnalyzed & " not analyzed yet", ""))
+            UpdateCount()
             UpdateOverall()
             If n = 0 Then
                 ShowEmpty("No crash dumps were found." & vbCrLf & vbCrLf &
@@ -154,24 +153,30 @@ Namespace CrashScope
             Next
         End Sub
 
+        Private Sub UpdateCount()
+            Dim n As Integer = _state.Dumps.Count
+            Dim notAnalyzed As Integer = _state.Dumps.Where(Function(d) d.Analysis Is Nothing OrElse d.Analysis.RawOutput = "").Count()
+            _lblCount.Text = If(n = 0, "No crash dumps found", n & " dump(s)" & If(notAnalyzed > 0, ", " & notAnalyzed & " not analyzed yet", ", all analyzed"))
+        End Sub
+
         Private Sub UpdateOverall()
             Ui.ClearPanel(_overallBox)
             If Not _state.DumpsLoaded Then Return
             Dim reasons As List(Of String) = Nothing
             Dim v = _state.Overall(reasons)
             _overallBox.Controls.Add(Ui.Lbl("Overall:", Ui.FontBold))
-            _overallBox.Controls(0).Margin = New Padding(0, 6, 8, 0)
+            _overallBox.Controls(0).Margin = Ui.DpxPad(0, 6, 8, 0)
             Dim pill = Ui.Pill(Explainer.VerdictText(v), Ui.VerdictColor(v))
-            pill.Margin = New Padding(0, 2, 10, 0)
+            pill.Margin = Ui.DpxPad(0, 2, 10, 0)
             _overallBox.Controls.Add(pill)
             Dim text As String = String.Join("  " & ChrW(&H2022) & "  ", reasons)
             If Not _state.EventsLoaded Then text &= "  (still reading the event logs...)"
             Dim l = Ui.Lbl(text, Ui.FontBody, "muted")
-            l.Margin = New Padding(0, 6, 0, 0)
+            l.Margin = Ui.DpxPad(0, 6, 0, 0)
             l.AutoEllipsis = True
             l.AutoSize = False
             l.Width = Math.Max(200, _overallBox.ClientSize.Width - 360)
-            l.Height = 22
+            l.Height = Ui.Dpx(22)
             _overallBox.Controls.Add(l)
             _tip.SetToolTip(l, String.Join(vbCrLf, reasons))
             UiTheme.Apply(_overallBox)
@@ -230,7 +235,7 @@ Namespace CrashScope
         Private Sub FitParas()
             Dim w = ParaWidth()
             For Each l In _paras
-                l.MaximumSize = New Size(w, 0)
+                l.MaximumSize = New Size(w, Ui.Dpx(0))
             Next
             If _output IsNot Nothing Then _output.Width = w
             If _evList IsNot Nothing Then _evList.Width = w
@@ -239,7 +244,7 @@ Namespace CrashScope
 
         Private Sub Section(title As String)
             Dim l = Ui.Lbl(title, Ui.FontSection)
-            l.Margin = New Padding(0, 12, 0, 4)
+            l.Margin = Ui.DpxPad(0, 12, 0, 4)
             _detail.Controls.Add(l)
         End Sub
 
@@ -267,7 +272,7 @@ Namespace CrashScope
             facts.Add("File: " & d.Path)
             AddPara(String.Join(vbCrLf, facts), Ui.FontBody)
 
-            Dim actions As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = True, .Margin = New Padding(0, 6, 0, 4), .Tag = "card"}
+            Dim actions As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = True, .Margin = Ui.DpxPad(0, 6, 0, 4), .Tag = "card"}
             Dim analyzed As Boolean = a.RawOutput <> ""
             Dim bAnalyze = Ui.Btn(If(analyzed, "Analyze again", "Analyze with the debugger"), If(analyzed, ButtonKind.Neutral, ButtonKind.Primary))
             Dim bAi = Ui.Btn("Ask AI...", ButtonKind.Success)
@@ -302,11 +307,11 @@ Namespace CrashScope
                                                                    Return t
                                                                End Function)))
             If a.Fixes.Count > 0 Then
-                Dim fixes As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = True, .Margin = New Padding(0, 4, 0, 4), .Tag = "card",
-                                                       .MaximumSize = New Size(ParaWidth(), 0)}
+                Dim fixes As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = True, .Margin = Ui.DpxPad(0, 4, 0, 4), .Tag = "card",
+                                                       .MaximumSize = New Size(ParaWidth(), Ui.Dpx(0))}
                 For Each fx In a.Fixes
                     Dim b = Ui.Btn(fx.Label, ButtonKind.Neutral)
-                    b.Margin = New Padding(0, 0, 8, 8)
+                    b.Margin = Ui.DpxPad(0, 0, 8, 8)
                     Dim f = fx
                     AddHandler b.Click, Sub() FixRunner.Run(FindForm(), f)
                     fixes.Controls.Add(b)
@@ -317,11 +322,11 @@ Namespace CrashScope
             Section("Events in the " & _state.Settings.MinutesBeforeCrash & " minutes before the crash")
             Dim evList = Ui.List("Time|80", "Level|70", "Source|190", "Event|420")
             evList.Dock = DockStyle.None
-            evList.Size = New Size(ParaWidth(), 180)
-            evList.Margin = New Padding(0, 0, 0, 6)
+            evList.Size = New Size(ParaWidth(), Ui.Dpx(180))
+            evList.Margin = Ui.DpxPad(0, 0, 0, 6)
             _detail.Controls.Add(evList)
             Dim evText As New TextBox With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Vertical, .Font = Ui.FontSmall,
-                                            .Size = New Size(ParaWidth(), 70), .BorderStyle = BorderStyle.FixedSingle}
+                                            .Size = New Size(ParaWidth(), Ui.Dpx(70)), .BorderStyle = BorderStyle.FixedSingle}
             _detail.Controls.Add(evText)
             AddHandler evList.SelectedIndexChanged, Sub()
                                                         If evList.SelectedItems.Count > 0 Then evText.Text = DirectCast(evList.SelectedItems(0).Tag, LogEvent).Message
@@ -333,7 +338,7 @@ Namespace CrashScope
             If analyzed Then
                 Section("Debugger output")
                 _output = New TextBox With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Both, .WordWrap = False, .Font = Ui.FontMono,
-                                            .Size = New Size(ParaWidth(), 260), .Text = a.RawOutput.Replace(vbLf, vbCrLf).Replace(vbCr & vbCrLf, vbCrLf),
+                                            .Size = New Size(ParaWidth(), Ui.Dpx(260)), .Text = a.RawOutput.Replace(vbLf, vbCrLf).Replace(vbCr & vbCrLf, vbCrLf),
                                             .BorderStyle = BorderStyle.FixedSingle}
                 _detail.Controls.Add(_output)
             End If
@@ -444,6 +449,7 @@ Namespace CrashScope
                 If d.Kind = DumpKind.LiveKernel AndAlso d.Hint <> "" Then a.Explanation = DumpLocations.LiveKernelReason(d.Hint) & " " & a.Explanation
                 If CdbParser.SymbolsMissing(text) Then a.Steps.Add("The debugger could not get all symbols (no internet, or Microsoft's symbol server was busy). Analyze again later for a better result.")
                 UpdateRow(d)
+                UpdateCount()
                 UpdateOverall()
                 Ui.Status(Me, "Analyzed " & d.FileName)
                 If showResult AndAlso _current Is d Then ShowDetail(d)
@@ -482,12 +488,16 @@ Namespace CrashScope
                     If _current IsNot d Then SelectDump(d.Path)
                     If Not Await AnalyzeAsync(d, True) Then Exit For
                 Next
-                Dim left As Integer = _state.Dumps.Where(Function(d) d.Analysis Is Nothing OrElse d.Analysis.RawOutput = "").Count()
-                _lblCount.Text = _state.Dumps.Count & " dump(s)" & If(left > 0, ", " & left & " not analyzed yet", "")
+                UpdateCount()
             Finally
                 _btnAnalyzeAll.Enabled = True
             End Try
         End Function
+
+        ''' <summary>For the self-test: show the bottom of the detail pane.</summary>
+        Public Sub ScrollDetailToEnd()
+            If _detail.Controls.Count > 0 Then _detail.ScrollControlIntoView(_detail.Controls(_detail.Controls.Count - 1))
+        End Sub
 
         Public Sub CancelWork()
             Try

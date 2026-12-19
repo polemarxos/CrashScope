@@ -45,24 +45,24 @@ Namespace CrashScope
 
             Dim tb = Ui.Toolbar()
             _btnStart = Ui.Btn("Start", ButtonKind.Success, 80)
-            _mode = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 235, .Font = Ui.FontBody, .Margin = New Padding(0, 3, 10, 0)}
+            _mode = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = Ui.Dpx(235), .Font = Ui.FontBody, .Margin = Ui.DpxPad(0, 3, 10, 0)}
             _mode.Items.AddRange({"Disk activity (like Resource Monitor)", "All file reads and writes (also cached)"})
             _mode.SelectedIndex = Math.Max(0, Math.Min(1, _state.Settings.LiveMode))
-            _group = New CheckBox With {.Text = "Group by program", .AutoSize = True, .Font = Ui.FontBody, .Margin = New Padding(0, 7, 12, 0),
+            _group = New CheckBox With {.Text = "Group by program", .AutoSize = True, .Font = Ui.FontBody, .Margin = Ui.DpxPad(0, 7, 12, 0),
                                         .Checked = _state.Settings.LiveByProcess}
             Dim lf = Ui.Lbl("Filter", Ui.FontBody)
-            lf.Margin = New Padding(0, 7, 6, 0)
-            _filter = New TextBox With {.Width = 150, .Font = Ui.FontBody, .Margin = New Padding(0, 4, 10, 0), .PlaceholderText = "program, file or PID"}
+            lf.Margin = Ui.DpxPad(0, 7, 6, 0)
+            _filter = New TextBox With {.Width = Ui.Dpx(150), .Font = Ui.FontBody, .Margin = Ui.DpxPad(0, 4, 10, 0), .PlaceholderText = "program, file or PID"}
             _btnPause = Ui.Btn("Pause", ButtonKind.Neutral, 80)
             _btnRecord = Ui.Btn("Record...", ButtonKind.Neutral, 125)
             Dim bClear = Ui.Btn("Clear", ButtonKind.Neutral)
             tb.Controls.AddRange({_btnStart, _mode, _group, lf, _filter, _btnPause, _btnRecord, bClear})
 
-            Dim info As New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 30, .Padding = New Padding(14, 4, 14, 0), .WrapContents = False, .Tag = "card"}
+            Dim info As New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(30), .Padding = Ui.DpxPad(14, 4, 14, 0), .WrapContents = False, .Tag = "card"}
             _lbl = Ui.Lbl("Press Start to watch which programs read and write which files.", Ui.FontBody, "muted")
-            _lbl.Margin = New Padding(0, 2, 24, 0)
+            _lbl.Margin = Ui.DpxPad(0, 2, 24, 0)
             Dim legend = Ui.Lbl("Red: writing over 10 MB/s   Amber: over 1 MB/s   Rates are the average of the last " & IoAggregator.WindowSeconds & " seconds.", Ui.FontSmall, "muted")
-            legend.Margin = New Padding(0, 4, 0, 0)
+            legend.Margin = Ui.DpxPad(0, 4, 0, 0)
             info.Controls.AddRange({_lbl, legend})
 
             _list = Ui.List("Program|170", "PID|65", "File|430", "Read/s|90", "Write/s|90", "Total read|95", "Total written|100", "Response|80", "Last|75")
@@ -257,6 +257,10 @@ Namespace CrashScope
             If Not _monitor.IsRunning Then StartMonitorQuiet()
             Return If(_monitor.IsRunning, "running", "not running: " & _monitor.LastError)
         End Function
+
+        Public Sub SetGroupForTest(grouped As Boolean)
+            _group.Checked = grouped
+        End Sub
 
         Public Function TestSummary() As String
             Return "events=" & _monitor.EventCount & ", rows=" & _rows.Count & If(_monitor.LastError <> "", ", error=" & _monitor.LastError, "")

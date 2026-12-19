@@ -58,6 +58,9 @@ jobs:
           $out = Join-Path $pwd 'selftest'
           $p = Start-Process publish\CrashScope.exe -ArgumentList '--selftest', $out -PassThru
           if (-not $p.WaitForExit(1500000)) { Stop-Process $p -Force; Write-Host '::warning::CrashScope did not finish in 25 minutes' }
+          # the same again in the dark theme
+          $p = Start-Process publish\CrashScope.exe -ArgumentList '--selftest', (Join-Path $out 'dark'), '--theme', 'dark' -PassThru
+          if (-not $p.WaitForExit(900000)) { Stop-Process $p -Force; Write-Host '::warning::The dark-theme run did not finish' }
           Copy-Item (Join-Path $env:APPDATA 'CrashScope\app.log') $out -ErrorAction SilentlyContinue
           Get-ChildItem $out | Format-Table Name, Length
           if (Test-Path "$out\selftest.txt") { Get-Content "$out\selftest.txt" }
