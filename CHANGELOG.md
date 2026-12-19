@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Shows the full path of the program that crashed, and of the file it crashed in.
+- The app icon is the chosen design at every size (small sizes used a simplified version before).
+- Fixed: when the debugger had no matching symbols, crashes were listed as "ntdll.wrong.symbols.dll crashed"; the real program is now taken from the dump itself.
+- Fixed: an unpainted white block at the right end of list headers in the dark theme.
+
 ## 1.0.0
 
 - Finds crash dumps everywhere Windows keeps them (blue screens, driver/GPU hangs, app crashes) and reads their

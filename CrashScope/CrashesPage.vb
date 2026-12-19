@@ -267,7 +267,9 @@ Namespace CrashScope
             If a.HasBugCheck Then facts.Add("Stop code: " & a.BugCheckName & " (" & BugCheckDb.Hex(a.BugCheckCode) & ")")
             If a.ExceptionCode <> 0UI Then facts.Add("Error: " & a.ExceptionName & " (" & BugCheckDb.Hex(a.ExceptionCode) & ")")
             If a.ProcessName <> "" Then facts.Add("Program: " & a.ProcessName)
+            If a.ProcessPath <> "" Then facts.Add("Program path: " & a.ProcessPath)
             If a.Culprit <> "" Then facts.Add("Blamed file: " & a.Culprit & If(a.DriverDescription <> "", " - " & a.DriverDescription & " (" & a.DriverVendor & ")", ""))
+            If a.ModulePath <> "" AndAlso Not a.ModulePath.Equals(a.ProcessPath, StringComparison.OrdinalIgnoreCase) Then facts.Add("Blamed file path: " & a.ModulePath)
             If a.FailureBucket <> "" Then facts.Add("Failure bucket: " & a.FailureBucket)
             facts.Add("File: " & d.Path)
             AddPara(String.Join(vbCrLf, facts), Ui.FontBody)
@@ -451,16 +453,14 @@ Namespace CrashScope
                         If lines Mod 25 = 0 Then form.BeginInvoke(Sub() ShowProgress(msg & "  (" & lines & " lines)"))
                     End Sub, _cts.Token))
 
-                Dim old = d.Analysis
                 Dim a = CdbParser.Parse(text)
                 ' keep what the header already told us if the debugger output lacks it
-                If a.BugCheckCode = 0UI AndAlso old IsNot Nothing Then
-                    a.BugCheckCode = old.BugCheckCode
-                    If a.BugCheckArgs.Count = 0 Then a.BugCheckArgs.AddRange(old.BugCheckArgs)
-                End If
-                If a.ExceptionCode = 0UI AndAlso old IsNot Nothing AndAlso Not d.IsKernel Then a.ExceptionCode = old.ExceptionCode
-                If a.ProcessName = "" AndAlso old IsNot Nothing Then a.ProcessName = old.ProcessName
-                If a.ImageName = "" AndAlso a.ProbablyCausedBy = "" AndAlso old IsNot Nothing Then a.ImageName = old.ImageName
+                Dim header As CrashAnalysis = Nothing
+                Try
+                    header = DumpHeader.ToAnalysis(DumpHeader.Read(d.Path))
+                Catch
+                End Try
+                CdbParser.MergeHeader(a, header, d.IsKernel, d.Hint)
                 d.Analysis = a
                 Explainer.Explain(d, a)
                 If d.Kind = DumpKind.LiveKernel AndAlso d.Hint <> "" Then a.Explanation = DumpLocations.LiveKernelReason(d.Hint) & " " & a.Explanation

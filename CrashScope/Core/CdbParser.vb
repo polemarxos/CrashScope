@@ -79,16 +79,51 @@ Namespace CrashScope
             Dim cb = CausedBy.Match(a.RawOutput)
             If cb.Success Then a.ProbablyCausedBy = cb.Groups(1).Value.Trim()
 
+            ' without matching symbols the debugger renames modules, e.g. "ntdll.wrong.symbols.dll"
+            a.ImageName = CleanName(a.ImageName)
+            a.ModuleName = CleanName(a.ModuleName)
+            a.ProcessName = CleanName(a.ProcessName)
+            a.ProbablyCausedBy = CleanName(a.ProbablyCausedBy)
             ' "Unknown_Image" / "Unknown_Module" are the debugger saying it doesn't know
             If a.ImageName.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase) Then a.ImageName = ""
             If a.ModuleName.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase) Then a.ModuleName = ""
             Return a
         End Function
 
+        Public Function CleanName(n As String) As String
+            If String.IsNullOrEmpty(n) Then Return If(n, "")
+            Return n.Replace(".wrong.symbols", "").Replace("_wrong_symbols", "")
+        End Function
+
+        ''' <summary>
+        ''' Fills in what the debugger output lacks from the dump header (read directly from the file), and prefers the
+        ''' header's program: the debugger can name a dll as the "process" when symbols are missing.
+        ''' </summary>
+        Public Sub MergeHeader(a As CrashAnalysis, h As CrashAnalysis, isKernel As Boolean, fileHint As String)
+            If h IsNot Nothing Then
+                If a.BugCheckCode = 0UI AndAlso h.BugCheckCode <> 0UI Then
+                    a.BugCheckCode = h.BugCheckCode
+                    If a.BugCheckArgs.Count = 0 Then a.BugCheckArgs.AddRange(h.BugCheckArgs)
+                End If
+                If Not isKernel Then
+                    If a.ExceptionCode = 0UI Then a.ExceptionCode = h.ExceptionCode
+                    If h.ProcessName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) AndAlso
+                       Not a.ProcessName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) Then a.ProcessName = h.ProcessName
+                    If a.ProcessName = "" Then a.ProcessName = h.ProcessName
+                    If a.ProcessPath = "" Then a.ProcessPath = h.ProcessPath
+                    If a.ImageName = "" AndAlso a.ProbablyCausedBy = "" Then a.ImageName = h.ImageName
+                    If a.ModulePath = "" AndAlso h.ModulePath <> "" AndAlso
+                       IO.Path.GetFileName(h.ModulePath.Replace("\", "/")).Equals(a.Culprit, StringComparison.OrdinalIgnoreCase) Then a.ModulePath = h.ModulePath
+                End If
+            End If
+            If Not isKernel AndAlso Not a.ProcessName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) AndAlso
+               If(fileHint, "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase) Then a.ProcessName = fileHint
+        End Sub
+
         ''' <summary>True when the output says symbols could not be loaded for the kernel (analysis will be weaker).</summary>
         Public Function SymbolsMissing(output As String) As Boolean
             If output Is Nothing Then Return False
-            Return output.Contains("Kernel symbols are WRONG") OrElse output.Contains("Symbols can not be loaded") OrElse
+            Return output.Contains("Kernel symbols are WRONG") OrElse output.Contains(".wrong.symbols") OrElse output.Contains("Symbols can not be loaded") OrElse
                    output.Contains("Your debugger is not using the correct symbols")
         End Function
     End Module

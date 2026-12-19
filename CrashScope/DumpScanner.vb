@@ -60,13 +60,13 @@ Namespace CrashScope
                 End If
                 d.Hint = DumpLocations.HintFromPath(fi.FullName, d.Kind)
 
+                Dim fromHeader As CrashAnalysis = If(q IsNot Nothing, DumpHeader.ToAnalysis(q), Nothing)
                 Dim cached As String = CdbRunner.Cached(d)
                 If cached IsNot Nothing Then
                     d.Analysis = CdbParser.Parse(cached)
-                ElseIf q IsNot Nothing Then
-                    d.Analysis = DumpHeader.ToAnalysis(q)
+                    CdbParser.MergeHeader(d.Analysis, fromHeader, d.IsKernel, d.Hint)
                 Else
-                    d.Analysis = New CrashAnalysis()
+                    d.Analysis = If(fromHeader, New CrashAnalysis())
                 End If
                 If d.Kind = DumpKind.App AndAlso d.Analysis.ProcessName = "" Then d.Analysis.ProcessName = d.Hint
                 Explainer.Explain(d, d.Analysis)

@@ -57,9 +57,12 @@ Namespace CrashScope
                     Dim code As UInteger = BugCheckDb.ParseCode(P(e, 6))
                     Dim info = BugCheckDb.LookupException(code)
                     Dim excText As String = If(info IsNot Nothing, info.Name, If(code <> 0UI, BugCheckDb.Hex(code), "unknown error"))
+                    Dim appPath As String = P(e, 10), modPath As String = P(e, 11)
                     Dim f = NewFinding("AppCrash|" & app.ToLowerInvariant(), If(app = "", "An app crashed", app & " crashed"), "App crash", Severity.Error, code = &HC0000006UI,
                                        If(info IsNot Nothing, info.Explanation, "The program stopped because of an error it could not handle.") &
-                                       If(modName <> "", " The last crash happened in " & modName & " (" & excText & ").", ""),
+                                       If(modName <> "", " The last crash happened in " & modName & " (" & excText & ").", "") &
+                                       If(appPath <> "", vbCrLf & vbCrLf & "Program: " & appPath, "") &
+                                       If(modPath <> "" AndAlso Not modPath.Equals(appPath, StringComparison.OrdinalIgnoreCase), vbCrLf & "Crashed in: " & modPath, ""),
                                        If(info IsNot Nothing, info.Steps.ToArray(), {"Update or reinstall the program."}), FixAction.AppsSettings)
                     Return f
                 End If

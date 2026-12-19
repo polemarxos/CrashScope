@@ -15,6 +15,8 @@ Namespace CrashScope
         Public Property ExceptionCode As UInteger
         Public Property ExceptionAddress As ULong
         Public Property ProcessImage As String = ""     ' first module of an app dump = the exe
+        Public Property ProcessPath As String = ""      ' its full path
+        Public Property FaultingModulePath As String = ""
         Public Property FaultingModule As String = ""   ' the module that contains the exception address
         Public Property DumpTime As DateTime            ' when the crash happened (user minidumps: time stamp; kernel dumps: SystemTime)
     End Class
@@ -115,9 +117,13 @@ Namespace CrashScope
                     br.ReadUInt32() : br.ReadUInt32()     ' checksum, time stamp
                     Dim nameRva As UInteger = br.ReadUInt32()
                     Dim name As String = ReadMinidumpString(s, br, nameRva)
-                    If i = 0UI Then q.ProcessImage = LastPart(name)
+                    If i = 0UI Then
+                        q.ProcessImage = LastPart(name)
+                        q.ProcessPath = name
+                    End If
                     If q.ExceptionAddress <> 0UL AndAlso q.ExceptionAddress >= base AndAlso q.ExceptionAddress - base < CULng(size) Then
                         q.FaultingModule = LastPart(name)
+                        q.FaultingModulePath = name
                     End If
                 Next
             End If
@@ -161,7 +167,9 @@ Namespace CrashScope
             ElseIf q.IsUserMinidump Then
                 a.ExceptionCode = q.ExceptionCode
                 a.ProcessName = q.ProcessImage
+                a.ProcessPath = q.ProcessPath
                 a.ImageName = q.FaultingModule
+                a.ModulePath = q.FaultingModulePath
             End If
             Return a
         End Function

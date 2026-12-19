@@ -132,6 +132,23 @@ FAILURE_BUCKET_ID:  NULL_POINTER_READ_c0000005_overlay64.dll!Hook
         End Sub
 
         <Fact>
+        Public Sub WrongSymbolsNamesAreCleanedAndHeaderProgramWins()
+            Dim text = "EXCEPTION_RECORD:  (.exr -1)" & vbLf & "   ExceptionCode: c0000005 (Access violation)" & vbLf &
+                       "PROCESS_NAME:  ntdll.wrong.symbols.dll" & vbLf & "IMAGE_NAME:  ntdll.wrong.symbols.dll" & vbLf
+            Dim a = CdbParser.Parse(text)
+            Assert.Equal("ntdll.dll", a.ImageName)
+            Assert.True(CdbParser.SymbolsMissing(text))
+            Dim header As New CrashAnalysis With {.ProcessName = "game.exe", .ProcessPath = "D:\Games\game.exe", .ExceptionCode = &HC0000005UI}
+            CdbParser.MergeHeader(a, header, False, "game.exe")
+            Assert.Equal("game.exe", a.ProcessName)
+            Assert.Equal("D:\Games\game.exe", a.ProcessPath)
+            ' with no header, the dump file name gives the program
+            Dim b = CdbParser.Parse(text)
+            CdbParser.MergeHeader(b, Nothing, False, "other.exe")
+            Assert.Equal("other.exe", b.ProcessName)
+        End Sub
+
+        <Fact>
         Public Sub WheaIsHardware()
             Dim a As New CrashAnalysis With {.BugCheckCode = &H124UI, .ImageName = "hardware"}
             Explainer.Explain(New DumpFile With {.Kind = DumpKind.KernelMini}, a)

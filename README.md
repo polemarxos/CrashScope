@@ -51,6 +51,7 @@ CrashScope updates itself: when a new version is out, a bar at the top offers to
 - Gives a **hardware or software** verdict for each crash and for the PC as a whole. Many different stop codes that
   blame Windows itself point at RAM; WHEA and disk errors point at hardware; the same third-party driver every time
   points at that driver.
+- Shows the full path of the program that crashed and of the file it crashed in.
 - Shows the warnings and errors from the minutes before each crash.
 - Deletes old dumps you no longer need (they go to the Recycle Bin).
 

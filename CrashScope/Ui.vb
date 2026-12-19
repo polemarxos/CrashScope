@@ -73,9 +73,24 @@ Namespace CrashScope
             ' rows are drawn here too, so selection and text colors follow the theme (the default drawing uses black
             ' text on the selection when the list doesn't have the focus, which is unreadable in the dark theme)
             AddHandler lv.DrawItem, Sub(s, e) e.DrawDefault = False
+            ' the last column fills the rest of the width, so no unpainted header area is left on the right
+            AddHandler lv.Resize, Sub() FillLastColumn(lv)
+            AddHandler lv.HandleCreated, Sub() FillLastColumn(lv)
             AddHandler lv.DrawSubItem, AddressOf DrawRow
             Return lv
         End Function
+
+        Private Sub FillLastColumn(lv As ListView)
+            If lv.Columns.Count = 0 OrElse Not lv.IsHandleCreated Then Return
+            Dim used As Integer = 0
+            For i As Integer = 0 To lv.Columns.Count - 2
+                used += lv.Columns(i).Width
+            Next
+            Dim last = lv.Columns(lv.Columns.Count - 1)
+            If last.Tag Is Nothing Then last.Tag = last.Width          ' the designed width is the minimum
+            Dim want As Integer = Math.Max(CInt(last.Tag), lv.ClientSize.Width - used - 1)
+            If last.Width <> want Then last.Width = want
+        End Sub
 
         Private Sub DrawRow(sender As Object, e As DrawListViewSubItemEventArgs)
             Dim lv = DirectCast(sender, ListView)

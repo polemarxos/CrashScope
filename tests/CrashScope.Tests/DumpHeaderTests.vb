@@ -116,6 +116,8 @@ Namespace CrashScope
             Assert.Equal(&HC0000005UI, q.ExceptionCode)
             Assert.Equal("app.exe", q.ProcessImage)
             Assert.Equal("crashy.dll", q.FaultingModule)
+            Assert.Equal("C:\Program Files\App\app.exe", q.ProcessPath)
+            Assert.Equal("C:\Program Files\App\crashy.dll", q.FaultingModulePath)
             Assert.Equal(2023, q.DumpTime.ToUniversalTime().Year)
         End Sub
 

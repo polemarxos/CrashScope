@@ -68,6 +68,8 @@ Namespace CrashScope
             End If
             If a.ExceptionCode <> 0UI Then sb.AppendLine("Exception: " & a.ExceptionName & " (" & BugCheckDb.Hex(a.ExceptionCode) & ")")
             If a.ProcessName <> "" Then sb.AppendLine("Process: " & a.ProcessName)
+            If a.ProcessPath <> "" Then sb.AppendLine("Process path: " & a.ProcessPath)
+            If a.ModulePath <> "" Then sb.AppendLine("Faulting module path: " & a.ModulePath)
             If a.ModuleName <> "" Then sb.AppendLine("Module: " & a.ModuleName)
             If a.ImageName <> "" Then sb.AppendLine("Image: " & a.ImageName)
             If a.DriverDescription <> "" Then sb.AppendLine("Image is: " & a.DriverDescription & " (" & a.DriverVendor & ")")

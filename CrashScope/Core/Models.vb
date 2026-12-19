@@ -116,6 +116,10 @@ Namespace CrashScope
         Public Property ModuleName As String = ""
         Public Property ImageName As String = ""
         Public Property ProcessName As String = ""
+        ''' <summary>Full path of the program that crashed (from the dump's module list).</summary>
+        Public Property ProcessPath As String = ""
+        ''' <summary>Full path of the module the crash happened in.</summary>
+        Public Property ModulePath As String = ""
         Public Property SymbolName As String = ""
         Public Property FailureBucket As String = ""
         Public Property ProbablyCausedBy As String = ""
