@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- ETW kernel disk/file tracing, used by the Live activity page -->
-    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.*" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.*" GeneratePathProperty="true" />
     <!-- Win32_ReliabilityRecords (Windows reliability history) -->
     <PackageReference Include="System.Management" Version="10.*" />
   </ItemGroup>
