@@ -140,7 +140,7 @@ Namespace CrashScope
             Dim excName As String = If(info IsNot Nothing, info.Name, If(a.ExceptionCode <> 0UI, "error " & BugCheckDb.Hex(a.ExceptionCode), "unknown error"))
             a.ExceptionName = If(info IsNot Nothing, info.Name, "Unknown error")
             a.Title = app & " crashed (" & excName & ")"
-            Dim inMod As String = If(a.Culprit <> "", " in " & a.Culprit, "")
+            Dim inMod As String = If(a.Culprit <> "" AndAlso Not a.Culprit.Equals(a.ProcessName, StringComparison.OrdinalIgnoreCase), " in " & a.Culprit, "")
             ' the code in brackets only when the name isn't already the code
             a.Summary = app & " crashed with " & excName & If(info IsNot Nothing AndAlso a.ExceptionCode <> 0UI, " (" & BugCheckDb.Hex(a.ExceptionCode) & ")", "") & inMod & "."
 

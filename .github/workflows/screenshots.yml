@@ -45,6 +45,13 @@ jobs:
           Start-Sleep -Seconds 15
           Get-ChildItem $dumps | Format-Table Name, Length, LastWriteTime
 
+      - name: Add test events to the System log
+        shell: powershell
+        run: |
+          # legacy sources that are registered on every Windows: a retried disk operation and an unexpected shutdown
+          Write-EventLog -LogName System -Source disk -EventId 153 -EntryType Warning -Message "The IO operation at logical block address 0x0 for Disk 0 was retried. (CrashScope self-test)"
+          Write-EventLog -LogName System -Source EventLog -EventId 6008 -EntryType Error -Message "The previous system shutdown was unexpected. (CrashScope self-test)"
+
       - name: Run CrashScope --selftest
         shell: pwsh
         run: |

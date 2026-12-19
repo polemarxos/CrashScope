@@ -205,6 +205,9 @@ Namespace CrashScope
             E(&H80131623UI, ".NET fail fast", -1,
               "The .NET program stopped itself on purpose (Environment.FailFast) because something went badly wrong inside it.",
               {"Look at the '.NET Runtime' events near the crash time for the reason.", "Update or reinstall the program."}, FixAction.EventViewer)
+            E(&H80131506UI, ".NET runtime internal error", -1,
+              "The .NET runtime inside the program found its own state damaged (ExecutionEngineException). Usually a bug in native code the program uses, a plug-in, or damaged .NET files.",
+              {"Update the program and repair the .NET runtime it uses.", "If it happens in many .NET programs, repair Windows (SFC, DISM) and test the RAM."}, FixAction.Sfc)
             E(&HE0434F4DUI, ".NET exception (old runtime)", -1,
               "A program using the old .NET Framework hit an error it did not handle.",
               {"Look at the '.NET Runtime' events near the crash time for the error message.", "Repair the program and the .NET Framework."}, FixAction.EventViewer)

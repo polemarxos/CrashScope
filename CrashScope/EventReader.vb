@@ -15,9 +15,22 @@ Namespace CrashScope
         Public Function ReadKeyEvents(days As Integer, ct As CancellationToken) As List(Of LogEvent)
             Dim ms As Long = CLng(days) * 24L * 3600L * 1000L
             Dim result As New List(Of LogEvent)
-            result.AddRange(Query("System", IdFilter(EventKnowledge.SystemIds) & " and TimeCreated[timediff(@SystemTime) <= " & ms & "]", 5000, ct))
-            result.AddRange(Query("Application", IdFilter(EventKnowledge.ApplicationIds) & " and TimeCreated[timediff(@SystemTime) <= " & ms & "]", 3000, ct))
+            ' Windows rejects event queries with too many conditions ("The specified query is invalid"), so the IDs are asked for in small groups
+            For Each chunk In Chunks(EventKnowledge.SystemIds.Distinct().ToArray(), 8)
+                result.AddRange(Query("System", IdFilter(chunk) & " and TimeCreated[timediff(@SystemTime) <= " & ms & "]", 3000, ct))
+            Next
+            For Each chunk In Chunks(EventKnowledge.ApplicationIds.Distinct().ToArray(), 8)
+                result.AddRange(Query("Application", IdFilter(chunk) & " and TimeCreated[timediff(@SystemTime) <= " & ms & "]", 3000, ct))
+            Next
             Return result
+        End Function
+
+        Public Function Chunks(ids As Integer(), size As Integer) As List(Of Integer())
+            Dim l As New List(Of Integer())
+            For i As Integer = 0 To ids.Length - 1 Step size
+                l.Add(ids.Skip(i).Take(size).ToArray())
+            Next
+            Return l
         End Function
 
         ''' <summary>All warnings and errors (any source) between from and until, both logs, newest first.</summary>

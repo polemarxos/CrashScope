@@ -60,11 +60,11 @@ Namespace CrashScope
                 If a.BugCheckName = "" AndAlso f.TryGetValue("BUGCHECK_STR", v) AndAlso Not v.StartsWith("0x", StringComparison.OrdinalIgnoreCase) Then a.BugCheckName = v
             End If
 
-            If f.TryGetValue("EXCEPTION_CODE_STR", v) Then a.ExceptionCode = BugCheckDb.ParseCode(v)
-            If a.ExceptionCode = 0UI Then
-                Dim em = ExcLine.Match(a.RawOutput)
-                If em.Success Then a.ExceptionCode = BugCheckDb.ParseCode(em.Groups(1).Value)
-            End If
+            ' the exception record's code is what actually ended the program; EXCEPTION_CODE_STR can be the .NET
+            ' exception inside it (e.g. 80131506 inside a fail-fast 80131623), so the record wins
+            Dim em = ExcLine.Match(a.RawOutput)
+            If em.Success Then a.ExceptionCode = BugCheckDb.ParseCode(em.Groups(1).Value)
+            If a.ExceptionCode = 0UI AndAlso f.TryGetValue("EXCEPTION_CODE_STR", v) Then a.ExceptionCode = BugCheckDb.ParseCode(v)
             ' kernel crashes also print an exception code - only keep it for app crashes
             If a.BugCheckCode <> 0UI Then a.ExceptionCode = 0UI
 

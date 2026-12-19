@@ -122,6 +122,16 @@ FAILURE_BUCKET_ID:  NULL_POINTER_READ_c0000005_overlay64.dll!Hook
         End Sub
 
         <Fact>
+        Public Sub ExceptionRecordWinsOverManagedCode()
+            Dim text = "EXCEPTION_RECORD:  (.exr -1)" & vbLf & "   ExceptionCode: 80131623" & vbLf & "PROCESS_NAME:  powershell.exe" & vbLf &
+                       "EXCEPTION_CODE_STR:  80131506" & vbLf & "IMAGE_NAME:  powershell.exe" & vbLf
+            Dim a = CdbParser.Parse(text)
+            Assert.Equal(&H80131623UI, a.ExceptionCode)
+            Explainer.Explain(New DumpFile With {.Kind = DumpKind.App}, a)
+            Assert.Equal("powershell.exe crashed with .NET fail fast (0x80131623).", a.Summary)
+        End Sub
+
+        <Fact>
         Public Sub WheaIsHardware()
             Dim a As New CrashAnalysis With {.BugCheckCode = &H124UI, .ImageName = "hardware"}
             Explainer.Explain(New DumpFile With {.Kind = DumpKind.KernelMini}, a)
