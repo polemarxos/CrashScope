@@ -47,7 +47,7 @@ Namespace CrashScope
             AddHandler bRefresh.Click, Async Sub() Await ReloadAsync()
             AddHandler bViewer.Click, Sub() FixRunner.Run(FindForm(), Explainer.Fix(FixAction.EventViewer))
 
-            _list = Ui.List("Severity|90", "What|330", "Category|110", "Times|60", "Last seen|135")
+            _list = Ui.List("Severity|75", "What|250", "Times|55", "Last seen|130", "Category|100")
             AddHandler _list.SelectedIndexChanged, AddressOf OnSelect
 
             _detail = Ui.Stack()
@@ -86,7 +86,7 @@ Namespace CrashScope
             _list.BeginUpdate()
             _list.Items.Clear()
             For Each f In _state.Findings
-                Dim it As New ListViewItem({f.Severity.ToString(), f.Title, f.Category, f.Count.ToString(), f.LastSeen.ToString("yyyy-MM-dd HH:mm")}) With {.Tag = f}
+                Dim it As New ListViewItem({f.Severity.ToString(), f.Title, f.Count.ToString(), f.LastSeen.ToString("yyyy-MM-dd HH:mm"), f.Category}) With {.Tag = f}
                 it.ForeColor = Ui.SeverityColor(f.Severity)
                 it.UseItemStyleForSubItems = False
                 For i As Integer = 1 To it.SubItems.Count - 1

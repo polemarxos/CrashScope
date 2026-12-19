@@ -55,7 +55,8 @@ Namespace CrashScope
                 If q IsNot Nothing Then
                     If q.IsKernel AndAlso d.Kind = DumpKind.App Then d.Kind = If(fi.Length > 64L * 1024 * 1024, DumpKind.KernelFull, DumpKind.KernelMini)
                     If q.IsUserMinidump AndAlso d.Kind <> DumpKind.App Then d.Kind = DumpKind.App
-                    If q.IsUserMinidump AndAlso q.DumpTime > DateTime.MinValue Then d.Created = q.DumpTime
+                    ' the crash time from inside the dump (a minidump file is only written at the next restart)
+                    If q.DumpTime > DateTime.MinValue Then d.Created = q.DumpTime
                 End If
                 d.Hint = DumpLocations.HintFromPath(fi.FullName, d.Kind)
 

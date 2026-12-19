@@ -87,6 +87,18 @@ Namespace CrashScope
             End Get
         End Property
 
+        ''' <summary>Short form for the list column.</summary>
+        Public ReadOnly Property ShortKind As String
+            Get
+                Select Case Kind
+                    Case DumpKind.KernelMini : Return "Blue screen"
+                    Case DumpKind.KernelFull : Return "Blue screen (full)"
+                    Case DumpKind.LiveKernel : Return "Driver/GPU hang"
+                    Case Else : Return "App crash"
+                End Select
+            End Get
+        End Property
+
         Public ReadOnly Property IsKernel As Boolean
             Get
                 Return Kind <> DumpKind.App

@@ -80,8 +80,11 @@ Namespace CrashScope
                 If Long.TryParse(v, n) Then ram += n
             Next
             Dim sticks = Each1("SELECT Capacity, Speed, ConfiguredClockSpeed, Manufacturer FROM Win32_PhysicalMemory",
-                               Function(o) IoAggregator.FormatBytes(System.Convert.ToInt64(If(o("Capacity"), 0L))) & " " &
-                                           Str(o("Manufacturer")) & " @ " & Str(If(o("ConfiguredClockSpeed"), o("Speed"))) & " MT/s")
+                               Function(o)
+                                   Dim speed As String = Str(If(o("ConfiguredClockSpeed"), o("Speed")))
+                                   Return (IoAggregator.FormatBytes(System.Convert.ToInt64(If(o("Capacity"), 0L))) & " " & Str(o("Manufacturer")) &
+                                           If(speed <> "" AndAlso speed <> "0", " @ " & speed & " MT/s", "")).Trim()
+                               End Function)
             sb.AppendLine("RAM: " & IoAggregator.FormatBytes(ram) & If(sticks.Count > 0, " (" & String.Join("; ", sticks) & ")", ""))
             sb.AppendLine("Graphics: " & String.Join("; ", Each1("SELECT Name, DriverVersion FROM Win32_VideoController",
                                                                Function(o) Str(o("Name")) & " (driver " & Str(o("DriverVersion")) & ")")))

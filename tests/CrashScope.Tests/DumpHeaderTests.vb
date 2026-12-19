@@ -26,6 +26,20 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub ReadsKernelCrashTime()
+            Dim ms = KernelHeader64(&H133UI)
+            Dim crash As New DateTime(2026, 12, 18, 21, 30, 0, DateTimeKind.Utc)
+            ms.Position = &HFA8
+            ms.Write(BitConverter.GetBytes(crash.ToFileTimeUtc()), 0, 8)
+            Dim q = DumpHeader.Read(ms)
+            Assert.Equal(crash, q.DumpTime.ToUniversalTime())
+            ' nonsense values are ignored
+            Assert.Equal(DateTime.MinValue, DumpHeader.FromFileTime(0))
+            Assert.Equal(DateTime.MinValue, DumpHeader.FromFileTime(Long.MaxValue))
+            Assert.Equal(DateTime.MinValue, DumpHeader.Read(KernelHeader64(&H133UI)).DumpTime)
+        End Sub
+
+        <Fact>
         Public Sub NormalizesExtendedStopCodes()
             Dim q = DumpHeader.Read(KernelHeader64(&H1000007EUI))
             Dim a = DumpHeader.ToAnalysis(q)

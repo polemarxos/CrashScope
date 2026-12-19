@@ -137,11 +137,12 @@ Namespace CrashScope
         Private Sub ExplainApp(a As CrashAnalysis, drv As DriverInfo, ByRef score As Integer)
             Dim info As CodeInfo = BugCheckDb.LookupException(a.ExceptionCode)
             Dim app As String = If(a.ProcessName <> "", a.ProcessName, "An app")
-            Dim excName As String = If(info IsNot Nothing, info.Name, If(a.ExceptionCode <> 0UI, "exception " & BugCheckDb.Hex(a.ExceptionCode), "unknown error"))
-            a.ExceptionName = excName
+            Dim excName As String = If(info IsNot Nothing, info.Name, If(a.ExceptionCode <> 0UI, "error " & BugCheckDb.Hex(a.ExceptionCode), "unknown error"))
+            a.ExceptionName = If(info IsNot Nothing, info.Name, "Unknown error")
             a.Title = app & " crashed (" & excName & ")"
             Dim inMod As String = If(a.Culprit <> "", " in " & a.Culprit, "")
-            a.Summary = app & " crashed with " & excName & If(a.ExceptionCode <> 0UI, " (" & BugCheckDb.Hex(a.ExceptionCode) & ")", "") & inMod & "."
+            ' the code in brackets only when the name isn't already the code
+            a.Summary = app & " crashed with " & excName & If(info IsNot Nothing AndAlso a.ExceptionCode <> 0UI, " (" & BugCheckDb.Hex(a.ExceptionCode) & ")", "") & inMod & "."
 
             If info IsNot Nothing Then
                 a.Explanation = info.Explanation

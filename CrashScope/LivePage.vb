@@ -44,17 +44,17 @@ Namespace CrashScope
             BackColor = UiTheme.PageBg
 
             Dim tb = Ui.Toolbar()
-            _btnStart = Ui.Btn("Start", ButtonKind.Success, 90)
-            _mode = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 250, .Font = Ui.FontBody, .Margin = New Padding(0, 3, 10, 0)}
+            _btnStart = Ui.Btn("Start", ButtonKind.Success, 80)
+            _mode = New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 235, .Font = Ui.FontBody, .Margin = New Padding(0, 3, 10, 0)}
             _mode.Items.AddRange({"Disk activity (like Resource Monitor)", "All file reads and writes (also cached)"})
             _mode.SelectedIndex = Math.Max(0, Math.Min(1, _state.Settings.LiveMode))
             _group = New CheckBox With {.Text = "Group by program", .AutoSize = True, .Font = Ui.FontBody, .Margin = New Padding(0, 7, 12, 0),
                                         .Checked = _state.Settings.LiveByProcess}
             Dim lf = Ui.Lbl("Filter", Ui.FontBody)
             lf.Margin = New Padding(0, 7, 6, 0)
-            _filter = New TextBox With {.Width = 170, .Font = Ui.FontBody, .Margin = New Padding(0, 4, 10, 0), .PlaceholderText = "program, file or PID"}
-            _btnPause = Ui.Btn("Pause", ButtonKind.Neutral, 90)
-            _btnRecord = Ui.Btn("Record...", ButtonKind.Neutral, 130)
+            _filter = New TextBox With {.Width = 150, .Font = Ui.FontBody, .Margin = New Padding(0, 4, 10, 0), .PlaceholderText = "program, file or PID"}
+            _btnPause = Ui.Btn("Pause", ButtonKind.Neutral, 80)
+            _btnRecord = Ui.Btn("Record...", ButtonKind.Neutral, 125)
             Dim bClear = Ui.Btn("Clear", ButtonKind.Neutral)
             tb.Controls.AddRange({_btnStart, _mode, _group, lf, _filter, _btnPause, _btnRecord, bClear})
 

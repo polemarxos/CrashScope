@@ -50,6 +50,7 @@ Namespace CrashScope
             If isApp Then
                 If id = 1000 AndAlso Prov(e, "Application Error") Then
                     Dim app As String = P(e, 0), modName As String = P(e, 3)
+                    If modName.Equals("unknown", StringComparison.OrdinalIgnoreCase) Then modName = ""
                     Dim code As UInteger = BugCheckDb.ParseCode(P(e, 6))
                     Dim info = BugCheckDb.LookupException(code)
                     Dim excText As String = If(info IsNot Nothing, info.Name, If(code <> 0UI, BugCheckDb.Hex(code), "unknown error"))

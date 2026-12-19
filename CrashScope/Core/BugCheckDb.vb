@@ -202,6 +202,24 @@ Namespace CrashScope
             E(&HE0434352UI, ".NET exception", -1,
               "A .NET program hit an error it did not handle. The event log (.NET Runtime, Application Error) usually has the exact error text.",
               {"Look at the '.NET Runtime' events near the crash time for the error message.", "Repair or reinstall the program and the .NET runtime it needs."}, FixAction.EventViewer)
+            E(&H80131623UI, ".NET fail fast", -1,
+              "The .NET program stopped itself on purpose (Environment.FailFast) because something went badly wrong inside it.",
+              {"Look at the '.NET Runtime' events near the crash time for the reason.", "Update or reinstall the program."}, FixAction.EventViewer)
+            E(&HE0434F4DUI, ".NET exception (old runtime)", -1,
+              "A program using the old .NET Framework hit an error it did not handle.",
+              {"Look at the '.NET Runtime' events near the crash time for the error message.", "Repair the program and the .NET Framework."}, FixAction.EventViewer)
+            E(&HC0000008UI, "Invalid handle", -1,
+              "The program used a handle (a reference to a file, window or other object) that was already closed. A program bug.",
+              {"Update the program."}, FixAction.AppsSettings)
+            E(&HC000041DUI, "Unhandled exception in a callback", -1,
+              "An error happened inside code that Windows called back into (for example a window message handler) and nothing handled it.",
+              {"Update the program.", "Remove plug-ins, shell extensions or overlays that load into it."}, FixAction.AppsSettings)
+            E(&HC0000420UI, "Assertion failure", -1,
+              "The program checked something it expected to be true and it wasn't, so it stopped.",
+              {"Update or reinstall the program."}, FixAction.AppsSettings)
+            E(&HC0000025UI, "Noncontinuable exception", -1,
+              "The program tried to continue after an error that can't be continued from. A program bug.",
+              {"Update the program."}, FixAction.AppsSettings)
             E(&HE06D7363UI, "C++ exception", -1,
               "A C++ program threw an error and nothing caught it. A program bug or missing/damaged files.",
               {"Update or reinstall the program.", "Install the latest Microsoft Visual C++ Redistributable (x64 and x86)."}, FixAction.AppsSettings)

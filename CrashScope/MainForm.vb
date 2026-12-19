@@ -158,6 +158,20 @@ Namespace CrashScope
                 say("reliability records: " & _state.Reliability.Count)
                 say("system info: " & _state.SystemInfo.Replace(vbCrLf, " / "))
 
+                ' always test the debugger download too (the runner may already have the Windows SDK debugger)
+                If Not IO.File.Exists(IO.Path.Combine(DebuggerTool.DebuggerFolder(), "cdb.exe")) Then
+                    Dim dsw = System.Diagnostics.Stopwatch.StartNew()
+                    Try
+                        Dim got As String = Await DebuggerTool.DownloadAsync(Sub(t, p)
+                                                                             End Sub, Threading.CancellationToken.None)
+                        Dim files = IO.Directory.GetFiles(DebuggerTool.DebuggerFolder(), "*", IO.SearchOption.AllDirectories)
+                        say("debugger download: OK in " & CInt(dsw.Elapsed.TotalSeconds) & " s, " & files.Length & " files, " &
+                            IoAggregator.FormatBytes(files.Sum(Function(f) New IO.FileInfo(f).Length)) & ", Microsoft-signed: " & Signature.IsMicrosoftSigned(got))
+                    Catch ex As Exception
+                        say("debugger download FAILED: " & ex.Message)
+                    End Try
+                End If
+
                 Dim first = _state.Dumps.FirstOrDefault()
                 If first IsNot Nothing Then
                     _crashes.SelectDump(first.Path)

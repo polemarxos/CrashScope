@@ -66,6 +66,28 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub TimelineSkipsAppCrashEventWhenDumpExists()
+            Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
+            Dim dump As New DumpFile With {.Path = "C:\Users\a\AppData\Local\CrashDumps\game.exe.1.dmp", .Kind = DumpKind.App, .Created = t,
+                                           .Analysis = New CrashAnalysis With {.ProcessName = "game.exe", .Title = "game.exe crashed"}}
+            Dim f = EventKnowledge.Analyze({Ev("Application", "Application Error", 1000, t.AddSeconds(20), , {"game.exe", "1", "x", "a.dll", "1", "x", "c0000005"}),
+                                            Ev("Application", "Application Error", 1000, t.AddHours(5), , {"game.exe", "1", "x", "a.dll", "1", "x", "c0000005"})})
+            Dim items = Timeline.Build({dump}, f, Nothing)
+            Assert.Equal(2, items.Count)
+        End Sub
+
+        <Fact>
+        Public Sub UnknownExceptionCodeIsNotRepeated()
+            Dim a As New CrashAnalysis With {.ExceptionCode = &HDEAD0001UI, .ProcessName = "x.exe"}
+            Explainer.Explain(New DumpFile With {.Kind = DumpKind.App}, a)
+            Assert.Equal("x.exe crashed (error 0xDEAD0001)", a.Title)
+            Assert.Equal("x.exe crashed with error 0xDEAD0001.", a.Summary)
+            Dim b As New CrashAnalysis With {.ExceptionCode = &H80131623UI, .ProcessName = "x.exe"}
+            Explainer.Explain(New DumpFile With {.Kind = DumpKind.App}, b)
+            Assert.Equal("x.exe crashed with .NET fail fast (0x80131623).", b.Summary)
+        End Sub
+
+        <Fact>
         Public Sub EventsBeforeCrashWindow()
             Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
             Dim evs = {Ev("System", "a", 1, t.AddMinutes(-30)), Ev("System", "b", 1, t.AddMinutes(-5)), Ev("System", "c", 1, t.AddSeconds(30)), Ev("System", "d", 1, t.AddMinutes(5))}

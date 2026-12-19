@@ -29,6 +29,7 @@ Namespace CrashScope
         Private _current As DumpFile
         Private _busy As Boolean
         Private _cts As CancellationTokenSource
+        Private ReadOnly _tip As New ToolTip()
 
         ''' <summary>Self-test mode: no questions or message boxes; problems go to the log instead.</summary>
         Public Property Unattended As Boolean
@@ -76,7 +77,7 @@ Namespace CrashScope
 
             _overallBox = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 46, .Padding = New Padding(14, 8, 14, 4), .WrapContents = False, .Tag = "card"}
 
-            _list = Ui.List("When|135", "Type|200", "What happened|330", "Blamed file|170", "Size|80")
+            _list = Ui.List("When|130", "What happened|300", "Blamed file|150", "Type|110", "Size|75")
             _list.CheckBoxes = True
             AddHandler _list.SelectedIndexChanged, AddressOf OnSelect
 
@@ -136,9 +137,9 @@ Namespace CrashScope
             Dim what As String = If(a IsNot Nothing AndAlso a.Title <> "", a.Title, d.KindText)
             Dim blamed As String = If(a IsNot Nothing, a.Culprit, "")
             If blamed = "" AndAlso d.Kind = DumpKind.LiveKernel Then blamed = d.Hint
-            Dim it As New ListViewItem({d.Created.ToString("yyyy-MM-dd HH:mm"), d.KindText, what, blamed, IoAggregator.FormatBytes(d.Size)}) With {.Tag = d, .UseItemStyleForSubItems = False}
+            Dim it As New ListViewItem({d.Created.ToString("yyyy-MM-dd HH:mm"), what, blamed, d.ShortKind, IoAggregator.FormatBytes(d.Size)}) With {.Tag = d, .UseItemStyleForSubItems = False}
             ' blue screens get a red type column
-            If d.Kind = DumpKind.KernelMini OrElse d.Kind = DumpKind.KernelFull Then it.SubItems(1).ForeColor = UiTheme.Red
+            If d.Kind = DumpKind.KernelMini OrElse d.Kind = DumpKind.KernelFull Then it.SubItems(3).ForeColor = UiTheme.Red
             Return it
         End Function
 
@@ -154,7 +155,7 @@ Namespace CrashScope
         End Sub
 
         Private Sub UpdateOverall()
-            _overallBox.Controls.Clear()
+            Ui.ClearPanel(_overallBox)
             If Not _state.DumpsLoaded Then Return
             Dim reasons As List(Of String) = Nothing
             Dim v = _state.Overall(reasons)
@@ -172,8 +173,7 @@ Namespace CrashScope
             l.Width = Math.Max(200, _overallBox.ClientSize.Width - 360)
             l.Height = 22
             _overallBox.Controls.Add(l)
-            Dim tip As New ToolTip()
-            tip.SetToolTip(l, String.Join(vbCrLf, reasons))
+            _tip.SetToolTip(l, String.Join(vbCrLf, reasons))
             UiTheme.Apply(_overallBox)
         End Sub
 

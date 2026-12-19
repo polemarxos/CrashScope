@@ -16,7 +16,7 @@ Namespace CrashScope
         Public Property ExceptionAddress As ULong
         Public Property ProcessImage As String = ""     ' first module of an app dump = the exe
         Public Property FaultingModule As String = ""   ' the module that contains the exception address
-        Public Property DumpTime As DateTime            ' user minidumps carry their own time stamp
+        Public Property DumpTime As DateTime            ' when the crash happened (user minidumps: time stamp; kernel dumps: SystemTime)
     End Class
 
     ''' <summary>
@@ -28,6 +28,9 @@ Namespace CrashScope
         Private Const ExceptionStream As UInteger = 6UI
         Private Const ModuleListStream As UInteger = 4UI
         Private Const ModuleEntrySize As Integer = 108
+        ''' <summary>DUMP_HEADER64.SystemTime (a FILETIME in UTC): when the blue screen happened. The file itself is only
+        ''' copied to C:\Windows\Minidump at the next start, so its date is the restart, not the crash.</summary>
+        Private Const SystemTime64 As Integer = &HFA8
 
         Public Function Read(path As String) As QuickInfo
             Using fs As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete)
@@ -51,6 +54,10 @@ Namespace CrashScope
                     For i As Integer = 0 To 3
                         q.BugCheckArgs.Add(br.ReadUInt64())
                     Next
+                End If
+                If s.Length >= SystemTime64 + 8 Then
+                    s.Position = SystemTime64
+                    q.DumpTime = FromFileTime(br.ReadInt64())
                 End If
             ElseIf sig = "PAGEDUMP" Then
                 q.IsKernel = True
@@ -115,6 +122,18 @@ Namespace CrashScope
                 Next
             End If
         End Sub
+
+        ''' <summary>A FILETIME (UTC) as local time, or MinValue when it isn't a believable date.</summary>
+        Public Function FromFileTime(ft As Long) As DateTime
+            If ft <= 0 Then Return DateTime.MinValue
+            Try
+                Dim t As DateTime = DateTime.FromFileTimeUtc(ft)
+                If t.Year < 2005 OrElse t > DateTime.UtcNow.AddDays(2) Then Return DateTime.MinValue
+                Return t.ToLocalTime()
+            Catch
+                Return DateTime.MinValue
+            End Try
+        End Function
 
         ''' <summary>File name from a Windows path (split by hand, so it works the same in the Linux test run).</summary>
         Private Function LastPart(p As String) As String

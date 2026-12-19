@@ -20,11 +20,16 @@ Namespace CrashScope
             Next
 
             Dim kernelTimes = dl.Where(Function(d) d.Kind <> DumpKind.App).Select(Function(d) d.Created).ToList()
+            Dim appDumps = dl.Where(Function(d) d.Kind = DumpKind.App).ToList()
             For Each f In If(findings, Enumerable.Empty(Of EventFinding)())
                 Dim kind = EventKnowledge.TimelineKindOf(f)
                 For Each e In f.Events
                     ' a blue screen that also left a dump is already on the list
-                    If f.Key = "BugCheck" AndAlso kernelTimes.Any(Function(t) Math.Abs((t - e.Time).TotalMinutes) < 10) Then Continue For
+                    ' (Windows logs it after the restart, so allow some time between the crash and the event)
+                    If f.Key = "BugCheck" AndAlso kernelTimes.Any(Function(t) (e.Time - t).TotalMinutes > -2 AndAlso (e.Time - t).TotalMinutes < 30) Then Continue For
+                    ' the same for an app crash that left a dump
+                    If f.Key.StartsWith("AppCrash|") AndAlso appDumps.Any(Function(d) Math.Abs((d.Created - e.Time).TotalMinutes) < 3 AndAlso
+                                                                           f.Key.Equals("AppCrash|" & AppOf(d), StringComparison.OrdinalIgnoreCase)) Then Continue For
                     items.Add(New TimelineItem With {.Time = e.Time, .Kind = kind, .Title = f.Title,
                                                      .Detail = FirstLine(e.Message), .Source = e.LogName & " / " & e.Provider & " / " & e.EventId})
                 Next
@@ -61,6 +66,11 @@ Namespace CrashScope
                 Return TimelineKind.Install
             End If
             Return TimelineKind.Other
+        End Function
+
+        Private Function AppOf(d As DumpFile) As String
+            Dim n As String = If(d.Analysis IsNot Nothing AndAlso d.Analysis.ProcessName <> "", d.Analysis.ProcessName, d.Hint)
+            Return If(n, "").ToLowerInvariant()
         End Function
 
         Public Function FirstLine(text As String) As String
