@@ -125,6 +125,8 @@ Namespace CrashScope
         Public Property ProbablyCausedBy As String = ""
         Public Property OsBuild As String = ""
         Public Property RawOutput As String = ""
+        ''' <summary>The debugger had no matching Windows symbols, so only the parts read from the dump itself can be trusted.</summary>
+        Public Property SymbolsWrong As Boolean
         Public Property AnalyzedAt As DateTime
 
         ' filled in by Explainer

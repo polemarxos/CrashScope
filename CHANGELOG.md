@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- Fixed: when the debugger has no matching Windows symbols (common on Windows Insider builds), its placeholder results ("ntdll.wrong.symbols.dll", a fake stop code) are ignored. CrashScope uses what the dump itself says: the real error code and the module the crash happened in, and notes that a later re-analysis may give more detail.
+- Fixed: app crashes no longer show a "Stop code".
+
 ## 1.3.0
 
 - Live activity: the full path and the publisher (who signed it) of every program, also shown when you hover over a row.

@@ -107,6 +107,8 @@ Everything CrashScope downloads goes into a `tools` folder next to `CrashScope.e
   using it. If WinDbg/Debugging Tools for Windows from the Windows SDK is already installed, that copy is used.
 - `tools\symbols`: debug symbols from Microsoft's symbol server, needed for good kernel analyses. The first analysis
   of a blue screen can take a few minutes while they download.
+  On Windows Insider builds Microsoft sometimes hasn't published matching symbols yet; CrashScope then uses what
+  the dump itself contains (the error code and the module it happened in) and says so.
 
 Settings, the log and cached analyses are kept in `%AppData%\CrashScope`.
 

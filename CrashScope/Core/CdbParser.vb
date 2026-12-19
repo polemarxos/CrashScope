@@ -12,6 +12,7 @@ Namespace CrashScope
         Private ReadOnly BugCheckLine As New Regex("BugCheck\s+([0-9A-Fa-f]+),\s*\{([^}]*)\}", RegexOptions.Compiled)
         Private ReadOnly CausedBy As New Regex("Probably caused by\s*:\s*(\S+)", RegexOptions.Compiled Or RegexOptions.IgnoreCase)
         Private ReadOnly ExcLine As New Regex("ExceptionCode:\s*([0-9A-Fa-f]{8})", RegexOptions.Compiled)
+        Private ReadOnly ExcAddress As New Regex("ExceptionAddress:\s*[0-9A-Fa-f`]+\s*\(([A-Za-z0-9_.\-]+)(?:!|\+)", RegexOptions.Compiled)
         Private ReadOnly NameHeader As New Regex("^([A-Z][A-Z0-9_]{4,})\s+\(([0-9A-Fa-f]+)\)\s*$", RegexOptions.Compiled)
 
         Public Function Fields(output As String) As Dictionary(Of String, String)
@@ -68,6 +69,30 @@ Namespace CrashScope
             ' kernel crashes also print an exception code - only keep it for app crashes
             If a.BugCheckCode <> 0UI Then a.ExceptionCode = 0UI
 
+            ' Without matching Windows symbols, !analyze fills its summary with placeholders ("ntdll.wrong.symbols.dll",
+            ' the file time stamp as "BUGCHECK_CODE", ...). Then only what comes from the dump itself is kept: the
+            ' exception record and, for blue screens, the "BugCheck x, {...}" line.
+            a.SymbolsWrong = SymbolsMissing(a.RawOutput)
+            If a.SymbolsWrong Then
+                Dim real = BugCheckLine.Match(a.RawOutput)
+                a.BugCheckCode = If(real.Success, BugCheckDb.NormalizeBugCheck(BugCheckDb.ParseCode(real.Groups(1).Value)), 0UI)
+                If Not real.Success Then a.BugCheckArgs.Clear()
+                If a.BugCheckCode = 0UI Then a.BugCheckName = ""
+                Dim exr = ExcLine.Match(a.RawOutput)
+                a.ExceptionCode = If(exr.Success AndAlso a.BugCheckCode = 0UI, BugCheckDb.ParseCode(exr.Groups(1).Value), 0UI)
+                If f.TryGetValue("FAILURE_BUCKET_ID", v) AndAlso v.StartsWith("WRONG_SYMBOLS", StringComparison.OrdinalIgnoreCase) Then f.Remove("FAILURE_BUCKET_ID")
+                For Each k In {"MODULE_NAME", "IMAGE_NAME", "PROCESS_NAME", "SYMBOL_NAME"}
+                    If f.TryGetValue(k, v) AndAlso v.IndexOf("wrong", StringComparison.OrdinalIgnoreCase) >= 0 Then f.Remove(k)
+                Next
+                ' the module the exception happened in: "ExceptionAddress: 00007fff0b28bbcc (clr+0x...)"
+                Dim ea = ExcAddress.Match(a.RawOutput)
+                If ea.Success AndAlso Not f.ContainsKey("IMAGE_NAME") Then
+                    Dim m As String = ea.Groups(1).Value
+                    f("MODULE_NAME") = m
+                    f("IMAGE_NAME") = If(m.Contains("."), m, m & ".dll")
+                End If
+            End If
+
             If f.TryGetValue("MODULE_NAME", v) Then a.ModuleName = v
             If f.TryGetValue("IMAGE_NAME", v) Then a.ImageName = v
             If f.TryGetValue("PROCESS_NAME", v) Then a.ProcessName = v
@@ -77,7 +102,7 @@ Namespace CrashScope
             If a.OsBuild = "" AndAlso f.TryGetValue("OS_VERSION", v) Then a.OsBuild = v
 
             Dim cb = CausedBy.Match(a.RawOutput)
-            If cb.Success Then a.ProbablyCausedBy = cb.Groups(1).Value.Trim()
+            If cb.Success AndAlso Not (a.SymbolsWrong AndAlso cb.Groups(1).Value.IndexOf("wrong", StringComparison.OrdinalIgnoreCase) >= 0) Then a.ProbablyCausedBy = cb.Groups(1).Value.Trim()
 
             ' without matching symbols the debugger renames modules, e.g. "ntdll.wrong.symbols.dll"
             a.ImageName = CleanName(a.ImageName)
@@ -100,7 +125,20 @@ Namespace CrashScope
         ''' header's program: the debugger can name a dll as the "process" when symbols are missing.
         ''' </summary>
         Public Sub MergeHeader(a As CrashAnalysis, h As CrashAnalysis, isKernel As Boolean, fileHint As String)
+            ' an app crash has no stop code, and a blue screen has no app exception
+            If isKernel Then
+                a.ExceptionCode = 0UI
+            Else
+                a.BugCheckCode = 0UI
+                a.BugCheckArgs.Clear()
+                a.BugCheckName = ""
+            End If
             If h IsNot Nothing Then
+                ' without symbols the header's faulting module is better than the debugger's guess
+                If Not isKernel AndAlso a.SymbolsWrong AndAlso h.ImageName <> "" Then
+                    a.ImageName = h.ImageName
+                    a.ModuleName = IO.Path.GetFileNameWithoutExtension(h.ImageName)
+                End If
                 If a.BugCheckCode = 0UI AndAlso h.BugCheckCode <> 0UI Then
                     a.BugCheckCode = h.BugCheckCode
                     If a.BugCheckArgs.Count = 0 Then a.BugCheckArgs.AddRange(h.BugCheckArgs)
@@ -123,7 +161,8 @@ Namespace CrashScope
         ''' <summary>True when the output says symbols could not be loaded for the kernel (analysis will be weaker).</summary>
         Public Function SymbolsMissing(output As String) As Boolean
             If output Is Nothing Then Return False
-            Return output.Contains("Kernel symbols are WRONG") OrElse output.Contains(".wrong.symbols") OrElse output.Contains("Symbols can not be loaded") OrElse
+            Return output.Contains("Kernel symbols are WRONG") OrElse output.Contains("OS symbols are WRONG") OrElse output.Contains(".wrong.symbols") OrElse
+                   output.Contains("WRONG_SYMBOLS") OrElse output.Contains("Symbols can not be loaded") OrElse
                    output.Contains("Your debugger is not using the correct symbols")
         End Function
     End Module

@@ -132,20 +132,48 @@ FAILURE_BUCKET_ID:  NULL_POINTER_READ_c0000005_overlay64.dll!Hook
         End Sub
 
         <Fact>
-        Public Sub WrongSymbolsNamesAreCleanedAndHeaderProgramWins()
-            Dim text = "EXCEPTION_RECORD:  (.exr -1)" & vbLf & "   ExceptionCode: c0000005 (Access violation)" & vbLf &
-                       "PROCESS_NAME:  ntdll.wrong.symbols.dll" & vbLf & "IMAGE_NAME:  ntdll.wrong.symbols.dll" & vbLf
+        Public Sub WrongSymbolsPlaceholdersAreIgnored()
+            ' shortened from a real analysis on a Windows Insider build without matching symbols
+            Dim text = String.Join(vbLf, {
+                "***** OS symbols are WRONG. Please fix symbols to do analysis.",
+                "EXCEPTION_RECORD:  (.exr -1)",
+                "ExceptionAddress: 00007fff0b28bbcc (clr+0x000000000005bbcc)",
+                "   ExceptionCode: c0000005 (Access violation)",
+                "WRONG_SYMBOLS_TIMESTAMP: 363d4cb0",
+                "FAULTING_MODULE: 00007fff2f250000 ntdll",
+                "BUGCHECK_CODE:  363d4cb0",
+                "EXCEPTION_CODE_STR:  363d4cb0",
+                "EXCEPTION_STR:  WRONG_SYMBOLS",
+                "PROCESS_NAME:  ntdll.wrong.symbols.dll",
+                "IMAGE_NAME:  ntdll.wrong.symbols.dll",
+                "MODULE_NAME: ntdll_wrong_symbols",
+                "SYMBOL_NAME:  ntdll_wrong_symbols!363D4CB026C000",
+                "FAILURE_BUCKET_ID:  WRONG_SYMBOLS_X64_26100.1.amd64fre_ntdll.wrong.symbols.dll!363D4CB026C000",
+                ""})
             Dim a = CdbParser.Parse(text)
-            Assert.Equal("ntdll.dll", a.ImageName)
-            Assert.True(CdbParser.SymbolsMissing(text))
-            Dim header As New CrashAnalysis With {.ProcessName = "game.exe", .ProcessPath = "D:\Games\game.exe", .ExceptionCode = &HC0000005UI}
-            CdbParser.MergeHeader(a, header, False, "game.exe")
-            Assert.Equal("game.exe", a.ProcessName)
-            Assert.Equal("D:\Games\game.exe", a.ProcessPath)
-            ' with no header, the dump file name gives the program
-            Dim b = CdbParser.Parse(text)
-            CdbParser.MergeHeader(b, Nothing, False, "other.exe")
-            Assert.Equal("other.exe", b.ProcessName)
+            Assert.True(a.SymbolsWrong)
+            Assert.Equal(0UI, a.BugCheckCode)
+            Assert.Equal(&HC0000005UI, a.ExceptionCode)
+            Assert.Equal("clr.dll", a.ImageName)
+            Assert.Equal("", a.ProcessName)
+            Assert.Equal("", a.FailureBucket)
+            Dim header As New CrashAnalysis With {.ProcessName = "mscorsvw.exe", .ProcessPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe",
+                                                  .ImageName = "clr.dll", .ExceptionCode = &HC0000005UI}
+            CdbParser.MergeHeader(a, header, False, "mscorsvw.exe")
+            Dim d As New DumpFile With {.Kind = DumpKind.App}
+            Explainer.Explain(d, a)
+            Assert.Equal("mscorsvw.exe crashed (Access violation)", a.Title)
+            Assert.Equal("mscorsvw.exe crashed with Access violation (0xC0000005) in clr.dll.", a.Summary)
+            Assert.False(a.HasBugCheck)
+            Assert.Contains(a.Steps, Function(x) x.Contains("matching Windows symbols"))
+        End Sub
+
+        <Fact>
+        Public Sub AppCrashNeverKeepsAStopCode()
+            Dim a = CdbParser.Parse("BUGCHECK_CODE:  1234" & vbLf & "PROCESS_NAME:  app.exe" & vbLf)
+            CdbParser.MergeHeader(a, New CrashAnalysis With {.ExceptionCode = &HC0000409UI, .ProcessName = "app.exe"}, False, "app.exe")
+            Assert.Equal(0UI, a.BugCheckCode)
+            Assert.Equal(&HC0000409UI, a.ExceptionCode)
         End Sub
 
         <Fact>

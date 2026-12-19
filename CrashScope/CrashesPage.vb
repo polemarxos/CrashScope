@@ -471,7 +471,6 @@ Namespace CrashScope
                 d.Analysis = a
                 Explainer.Explain(d, a)
                 If d.Kind = DumpKind.LiveKernel AndAlso d.Hint <> "" Then a.Explanation = DumpLocations.LiveKernelReason(d.Hint) & " " & a.Explanation
-                If CdbParser.SymbolsMissing(text) Then a.Steps.Add("The debugger could not get all symbols (no internet, or Microsoft's symbol server was busy). Analyze again later for a better result.")
                 UpdateRow(d)
                 UpdateCount()
                 UpdateOverall()

@@ -84,6 +84,10 @@ Namespace CrashScope
             Dim nothingKnown As Boolean = a.BugCheckCode = 0UI AndAlso a.ExceptionCode = 0UI AndAlso culprit = ""
             a.Verdict = If(nothingKnown, Verdict.Unknown, If(score >= 2, Verdict.Hardware, If(score <= -1, Verdict.Software, Verdict.Mixed)))
             If a.Steps.Count = 0 Then a.Steps.Add("Check the events from the minutes before the crash, and whether other crashes look the same.")
+            If a.SymbolsWrong Then
+                a.Steps.Add("Note: the debugger could not get matching Windows symbols (common on Windows Insider builds, or right after an update). " &
+                            "CrashScope used what is stored in the dump itself; press 'Analyze again' in a few days for a more detailed result.")
+            End If
             ' no duplicate buttons
             a.Fixes = a.Fixes.Where(Function(x) x.Action <> FixAction.None).GroupBy(Function(x) x.Action.ToString() & x.Url).Select(Function(g) g.First()).ToList()
             a.Steps = a.Steps.Distinct().ToList()
