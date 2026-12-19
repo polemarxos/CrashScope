@@ -378,7 +378,7 @@ Namespace CrashScope
             Dim cdb As String = DebuggerTool.FindCdb()
             If cdb <> "" Then Return cdb
             If Ask("To analyze dumps, CrashScope needs Microsoft's debugger (cdb.exe from WinDbg)." & vbCrLf & vbCrLf &
-                   "It is downloaded once from Microsoft (about 60-100 MB) into:" & vbCrLf & DebuggerTool.DebuggerFolder() & vbCrLf & vbCrLf &
+                   "It is downloaded once from Microsoft (about 150 MB on disk) into:" & vbCrLf & DebuggerTool.DebuggerFolder() & vbCrLf & vbCrLf &
                    "Nothing is installed in Windows. Download it now?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
                 Return ""
             End If

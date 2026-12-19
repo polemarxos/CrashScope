@@ -99,7 +99,7 @@ and the event log findings. It opens in any browser and prints well.
 Everything CrashScope downloads goes into a `tools` folder next to `CrashScope.exe`; nothing is installed in Windows.
 
 - `tools\windbg`: Microsoft's debugger. The first analysis downloads it from Microsoft's official WinDbg package
-  (only the x64 part, about 60-100 MB). CrashScope checks that `cdb.exe` carries a valid Microsoft signature before
+  (only the x64 part; about 150 MB on disk). CrashScope checks that `cdb.exe` carries a valid Microsoft signature before
   using it. If WinDbg/Debugging Tools for Windows from the Windows SDK is already installed, that copy is used.
 - `tools\symbols`: debug symbols from Microsoft's symbol server, needed for good kernel analyses. The first analysis
   of a blue screen can take a few minutes while they download.
