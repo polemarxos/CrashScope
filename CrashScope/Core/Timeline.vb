@@ -73,6 +73,29 @@ Namespace CrashScope
             Return If(n, "").ToLowerInvariant()
         End Function
 
+        ''' <summary>
+        ''' The crash dumps that belong to a group of events, newest first: an app's own dumps for its crashes and hangs,
+        ''' blue-screen dumps written around an unexpected restart or recorded blue screen, and driver-hang dumps around
+        ''' graphics driver resets.
+        ''' </summary>
+        Public Function DumpsFor(f As EventFinding, dumps As IEnumerable(Of DumpFile)) As List(Of DumpFile)
+            Dim dl = If(dumps, Enumerable.Empty(Of DumpFile)()).ToList()
+            Dim times = f.Events.Select(Function(e) e.Time).ToList()
+            Dim near = Function(d As DumpFile, before As Double, after As Double) times.Any(Function(t) (d.Created - t).TotalMinutes >= -before AndAlso (d.Created - t).TotalMinutes <= after)
+            Dim found As IEnumerable(Of DumpFile) = Enumerable.Empty(Of DumpFile)()
+            Dim bar As Integer = f.Key.IndexOf("|"c)
+            If bar > 0 AndAlso (f.Key.StartsWith("AppCrash|") OrElse f.Key.StartsWith("AppHang|") OrElse f.Key.StartsWith("DotNet|")) Then
+                Dim app As String = f.Key.Substring(bar + 1)
+                If app <> "" Then found = dl.Where(Function(d) d.Kind = DumpKind.App AndAlso AppOf(d) = app)
+            ElseIf f.Key = "BugCheck" OrElse f.Key = "Microsoft-Windows-Kernel-Power/41" OrElse f.Key = "EventLog/6008" OrElse f.Key = "WHEA/fatal" Then
+                ' these are logged after the restart, so the crash is up to an hour before the event
+                found = dl.Where(Function(d) (d.Kind = DumpKind.KernelMini OrElse d.Kind = DumpKind.KernelFull) AndAlso near(d, 60, 10))
+            ElseIf f.Key = "Display/4101" OrElse f.Key = "nvlddmkm" Then
+                found = dl.Where(Function(d) d.Kind = DumpKind.LiveKernel AndAlso near(d, 10, 10))
+            End If
+            Return found.OrderByDescending(Function(d) d.Created).ToList()
+        End Function
+
         ''' <summary>"Product: Foo 1.2 -- Installation completed successfully." gives "Foo 1.2".</summary>
         Public Function ProductFromMessage(message As String, fallback As String) As String
             Dim m As String = If(message, "").Trim()

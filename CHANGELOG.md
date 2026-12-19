@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Event logs page: "Ask AI..." for any event (a ZIP with every occurrence, the events before the last one and your PC's details, plus a prompt), like on the Crashes page.
+- Event logs page: "Analyze the crash dump" / "Open the crash dump" when a dump belongs to the event (an app's own crash dumps, blue screens around an unexpected restart, driver hangs around a graphics driver reset).
+- The window and taskbar use the full multi-size icon, so the taskbar shows the chosen design sharply.
+
 ## 1.1.0
 
 - Shows the full path of the program that crashed, and of the file it crashed in.

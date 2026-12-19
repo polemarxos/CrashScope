@@ -19,6 +19,10 @@ Namespace CrashScope
         Private ReadOnly _paras As New List(Of Label)
         Private _current As EventFinding
         Private _occ As ListView
+        Private ReadOnly _around As New Dictionary(Of String, List(Of LogEvent))
+
+        ''' <summary>Asks the main window to show (and if needed analyze) a crash dump.</summary>
+        Public Event OpenDump(path As String, analyze As Boolean)
         Private _msg As TextBox
         Private ReadOnly _dayValues As Integer() = {7, 30, 90, 365}
 
@@ -118,6 +122,27 @@ Namespace CrashScope
             If _detail.Controls.Count > 0 Then _detail.ScrollControlIntoView(_detail.Controls(_detail.Controls.Count - 1))
         End Sub
 
+        Private Sub OpenAi(f As EventFinding)
+            Using dlg As New AiDialog(_state, f, Function() EventsAround(f))
+                dlg.ShowDialog(FindForm())
+            End Using
+        End Sub
+
+        ''' <summary>Warnings and errors from the minutes before the last time this was logged.</summary>
+        Public Function EventsAround(f As EventFinding) As List(Of LogEvent)
+            Dim evs As List(Of LogEvent) = Nothing
+            Dim key As String = f.Key & "|" & f.LastSeen.Ticks
+            SyncLock _around
+                If _around.TryGetValue(key, evs) Then Return evs
+            End SyncLock
+            Dim mins As Integer = _state.Settings.MinutesBeforeCrash
+            evs = EventReader.ReadBetween(f.LastSeen.AddMinutes(-mins), f.LastSeen.AddMinutes(1), Threading.CancellationToken.None)
+            SyncLock _around
+                _around(key) = evs
+            End SyncLock
+            Return evs
+        End Function
+
         Private Function ParaWidth() As Integer
             Return Math.Max(200, _detail.ClientSize.Width - _detail.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 6)
         End Function
@@ -153,6 +178,26 @@ Namespace CrashScope
                 _detail.Controls.Add(Ui.Pill("Could be either", UiTheme.Warn))
             Else
                 _detail.Controls.Add(Ui.Pill("Software / settings", UiTheme.Accent))
+            End If
+
+            ' the same actions as on the Crashes page
+            Dim actions As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = True, .Margin = Ui.DpxPad(0, 2, 0, 4), .Tag = "card"}
+            Dim related = Timeline.DumpsFor(f, _state.Dumps)
+            If related.Count > 0 Then
+                Dim newest = related(0)
+                Dim analyzed As Boolean = newest.Analysis IsNot Nothing AndAlso newest.Analysis.RawOutput <> ""
+                Dim bDump = Ui.Btn(If(analyzed, "Open the crash dump", "Analyze the crash dump"), If(analyzed, ButtonKind.Neutral, ButtonKind.Primary))
+                AddHandler bDump.Click, Sub() RaiseEvent OpenDump(newest.Path, Not analyzed)
+                actions.Controls.Add(bDump)
+            End If
+            Dim bAi = Ui.Btn("Ask AI...", ButtonKind.Success)
+            AddHandler bAi.Click, Sub() OpenAi(f)
+            actions.Controls.Add(bAi)
+            _detail.Controls.Add(actions)
+            If related.Count > 0 Then
+                AddPara(If(related.Count = 1, "A crash dump from " & related(0).Created.ToString("yyyy-MM-dd HH:mm") & " belongs to this.",
+                           related.Count & " crash dumps belong to this; the button opens the newest (" & related(0).Created.ToString("yyyy-MM-dd HH:mm") & ")."),
+                        Ui.FontSmall, "muted")
             End If
 
             Section("What it means")

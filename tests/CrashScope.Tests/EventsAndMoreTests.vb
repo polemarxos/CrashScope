@@ -106,6 +106,38 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub FindsTheDumpsThatBelongToEvents()
+            Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
+            Dim appDump As New DumpFile With {.Path = "a.dmp", .Kind = DumpKind.App, .Created = t, .Hint = "game.exe", .Analysis = New CrashAnalysis()}
+            Dim otherApp As New DumpFile With {.Path = "b.dmp", .Kind = DumpKind.App, .Created = t, .Hint = "other.exe", .Analysis = New CrashAnalysis()}
+            Dim bsod As New DumpFile With {.Path = "c.dmp", .Kind = DumpKind.KernelMini, .Created = t.AddMinutes(-20), .Analysis = New CrashAnalysis()}
+            Dim oldBsod As New DumpFile With {.Path = "d.dmp", .Kind = DumpKind.KernelMini, .Created = t.AddDays(-3), .Analysis = New CrashAnalysis()}
+            Dim tdr As New DumpFile With {.Path = "e.dmp", .Kind = DumpKind.LiveKernel, .Created = t.AddMinutes(1), .Analysis = New CrashAnalysis()}
+            Dim all = {appDump, otherApp, bsod, oldBsod, tdr}
+
+            Dim crash = EventKnowledge.Analyze({Ev("Application", "Application Error", 1000, t, , {"Game.exe"})})(0)
+            Assert.Equal({"a.dmp"}, Timeline.DumpsFor(crash, all).Select(Function(d) d.Path).ToArray())
+            Dim power = EventKnowledge.Analyze({Ev("System", "Microsoft-Windows-Kernel-Power", 41, t, , {"0"})})(0)
+            Assert.Equal({"c.dmp"}, Timeline.DumpsFor(power, all).Select(Function(d) d.Path).ToArray())
+            Dim display = EventKnowledge.Analyze({Ev("System", "Display", 4101, t)})(0)
+            Assert.Equal({"e.dmp"}, Timeline.DumpsFor(display, all).Select(Function(d) d.Path).ToArray())
+            Dim disk = EventKnowledge.Analyze({Ev("System", "disk", 7, t)})(0)
+            Assert.Empty(Timeline.DumpsFor(disk, all))
+        End Sub
+
+        <Fact>
+        Public Sub EventPromptDescribesTheFinding()
+            Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
+            Dim f = EventKnowledge.Analyze({Ev("System", "disk", 153, t), Ev("System", "disk", 153, t.AddDays(1))})(0)
+            Dim p = AiPrompt.EventPrompt(f, "CPU: test")
+            Assert.Contains("Disk operations had to be retried", p)
+            Assert.Contains("Logged 2 time(s)", p)
+            Assert.Contains("occurrences.txt", p)
+            Assert.Contains("- CPU: test", p)
+            Assert.Contains("Category: Disk (points to hardware)", AiPrompt.FindingSummary(f))
+        End Sub
+
+        <Fact>
         Public Sub EventsBeforeCrashWindow()
             Dim t As New DateTime(2026, 12, 10, 20, 0, 0)
             Dim evs = {Ev("System", "a", 1, t.AddMinutes(-30)), Ev("System", "b", 1, t.AddMinutes(-5)), Ev("System", "c", 1, t.AddSeconds(30)), Ev("System", "d", 1, t.AddMinutes(5))}

@@ -91,6 +91,10 @@ Namespace CrashScope
             _crashes.Visible = True
             _nav.SetItems("Crashes", "Event logs", "Timeline", "Live activity")
             AddHandler _nav.SelectedChanged, Sub() ShowPage(_nav.SelectedIndex)
+            AddHandler _events.OpenDump, Async Sub(path, analyze)
+                                             _nav.SelectedIndex = 0
+                                             Await _crashes.OpenDumpAsync(path, analyze)
+                                         End Sub
             AddHandler _timeline.OpenDump, Sub(path)
                                                _nav.SelectedIndex = 0
                                                _crashes.SelectDump(path)
@@ -228,6 +232,16 @@ Namespace CrashScope
                         Snap(dlg, IO.Path.Combine(SelfTestDir, "5-ask-ai.png"))
                         dlg.Close()
                     End Using
+                    Dim fnd = _state.Findings.FirstOrDefault()
+                    If fnd IsNot Nothing Then
+                        Using dlg2 As New AiDialog(_state, fnd, Function() _events.EventsAround(fnd))
+                            dlg2.Show(Me)
+                            Await Task.Delay(1200)
+                            Snap(dlg2, IO.Path.Combine(SelfTestDir, "6-event-ask-ai.png"))
+                            dlg2.Close()
+                        End Using
+                        say("dumps for '" & fnd.Title & "': " & Timeline.DumpsFor(fnd, _state.Dumps).Count)
+                    End If
                     Dim d = first
                     Dim zip As String = IO.Path.Combine(SelfTestDir, "ai-package.zip")
                     Dim pkg = Await Task.Run(Function() AiPackager.Build(d, False, True, _crashes.EventsBefore(d), _state.Findings, _state.SystemInfo, zip))

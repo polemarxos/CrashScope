@@ -50,6 +50,59 @@ Namespace CrashScope
             Return sb.ToString()
         End Function
 
+        ''' <summary>The prompt for a group of events from the Event logs page.</summary>
+        Public Function EventPrompt(f As EventFinding, systemInfo As String) As String
+            Dim sb As New StringBuilder()
+            sb.AppendLine("I need help with a problem Windows keeps logging on my PC, and how to fix it.")
+            sb.AppendLine()
+            sb.AppendLine("The attached ZIP was made by CrashScope and contains:")
+            sb.AppendLine("- finding.txt: what CrashScope found and its first explanation")
+            sb.AppendLine("- occurrences.txt: every time this was logged, with the full event text")
+            sb.AppendLine("- events-around-last.txt: other warnings and errors from the minutes before the last time it happened")
+            sb.AppendLine("- event-findings.txt: other crash-related events from the last weeks")
+            sb.AppendLine("- system-info.txt: Windows version, CPU, RAM, graphics card, disks")
+            sb.AppendLine()
+            sb.AppendLine("If you can't open the ZIP, I can paste the text files.")
+            sb.AppendLine()
+            sb.AppendLine("The problem in short:")
+            sb.AppendLine("- " & f.Title & " (" & f.Category & ")")
+            sb.AppendLine("- Logged " & f.Count & " time(s), first " & f.FirstSeen.ToString("yyyy-MM-dd HH:mm") & ", last " & f.LastSeen.ToString("yyyy-MM-dd HH:mm"))
+            Dim last = f.Events.OrderByDescending(Function(e) e.Time).FirstOrDefault()
+            If last IsNot Nothing Then sb.AppendLine("- Event: " & last.LogName & " / " & last.Provider & " / ID " & last.EventId)
+            If Not String.IsNullOrWhiteSpace(systemInfo) Then
+                sb.AppendLine()
+                sb.AppendLine("My PC:")
+                For Each line In systemInfo.Split({vbCrLf, vbLf}, StringSplitOptions.RemoveEmptyEntries).Take(8)
+                    sb.AppendLine("- " & line.Trim())
+                Next
+            End If
+            sb.AppendLine()
+            sb.AppendLine("Please:")
+            sb.AppendLine("1. Tell me what this means and the most likely cause, in plain language, and how sure you are.")
+            sb.AppendLine("2. Say whether it looks like a hardware or a software/driver problem, and why.")
+            sb.AppendLine("3. Tell me if it is serious or something I can ignore.")
+            sb.AppendLine("4. Give me step-by-step fixes, easiest and safest first.")
+            sb.AppendLine("I am not an expert, so please avoid jargon or explain it.")
+            Return sb.ToString()
+        End Function
+
+        Public Function FindingSummary(f As EventFinding) As String
+            Dim sb As New StringBuilder()
+            sb.AppendLine("CrashScope finding")
+            sb.AppendLine(New String("="c, 40))
+            sb.AppendLine(f.Title)
+            sb.AppendLine("Category: " & f.Category & If(f.IsHardware, " (points to hardware)", ""))
+            sb.AppendLine("Logged " & f.Count & " time(s), first " & f.FirstSeen.ToString("yyyy-MM-dd HH:mm") & ", last " & f.LastSeen.ToString("yyyy-MM-dd HH:mm"))
+            sb.AppendLine()
+            sb.AppendLine("CrashScope's explanation: " & f.Explanation)
+            sb.AppendLine()
+            sb.AppendLine("Suggested steps:")
+            For Each s In f.Steps
+                sb.AppendLine("  - " & s)
+            Next
+            Return sb.ToString()
+        End Function
+
         Public Function CrashSummary(d As DumpFile) As String
             Dim a As CrashAnalysis = d.Analysis
             Dim sb As New StringBuilder()

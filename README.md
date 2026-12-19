@@ -60,7 +60,8 @@ CrashScope updates itself: when a new version is out, a bar at the top offers to
 Reads the System and Application logs for the events that matter for crashes and groups them: unexpected restarts and
 power loss (Kernel-Power 41), recorded blue screens, hardware errors (WHEA), disk errors and resets, file system
 damage, graphics driver resets (TDR), CPU throttling, low memory, crashed services, failed updates, and app crashes
-and hangs (grouped per app). Each group has an explanation, steps and fix buttons.
+and hangs (grouped per app). Each group has an explanation, steps and fix buttons, an *Ask AI* button, and, when a
+crash dump belongs to it, a button that opens and analyzes that dump.
 
 ### Timeline
 

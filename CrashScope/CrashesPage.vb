@@ -188,6 +188,13 @@ Namespace CrashScope
             Ui.Status(Me, _state.Dumps.Count & " crash dump(s) found")
         End Function
 
+        ''' <summary>Shows a dump and analyzes it when asked (from the Event logs page).</summary>
+        Public Async Function OpenDumpAsync(path As String, analyze As Boolean) As Task
+            SelectDump(path)
+            Dim d = _state.Dumps.FirstOrDefault(Function(x) x.Path.Equals(path, StringComparison.OrdinalIgnoreCase))
+            If d IsNot Nothing AndAlso analyze Then Await AnalyzeAsync(d, True)
+        End Function
+
         Public Sub SelectDump(path As String)
             For Each it As ListViewItem In _list.Items
                 If DirectCast(it.Tag, DumpFile).Path.Equals(path, StringComparison.OrdinalIgnoreCase) Then

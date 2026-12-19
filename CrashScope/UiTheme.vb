@@ -193,10 +193,20 @@ Namespace CrashScope
 
         Public Function AppIcon() As Icon
             If _appIcon Is Nothing Then
+                ' the embedded .ico has every size, so the taskbar, Alt+Tab and title bar each get a sharp image of the
+                ' chosen design (ExtractAssociatedIcon gives a single 32 px copy that Windows shrinks or swaps)
                 Try
-                    _appIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath)
+                    Using s = GetType(UiTheme).Assembly.GetManifestResourceStream("app.ico")
+                        If s IsNot Nothing Then _appIcon = New Icon(s)
+                    End Using
                 Catch
                 End Try
+                If _appIcon Is Nothing Then
+                    Try
+                        _appIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath)
+                    Catch
+                    End Try
+                End If
                 If _appIcon Is Nothing Then _appIcon = SystemIcons.Shield
             End If
             Return _appIcon
