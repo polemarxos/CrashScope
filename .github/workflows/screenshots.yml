@@ -1,0 +1,61 @@
+name: Self-test and screenshots
+
+# Started by hand (Actions > Self-test and screenshots > Run workflow). On a real Windows machine it creates an app
+# crash dump, starts CrashScope with --selftest (which downloads the debugger, analyzes the dump, watches live disk
+# activity for a few seconds and screenshots every page), and uploads the screenshots, report and log.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: >
+          dotnet publish CrashScope/CrashScope.vbproj -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -o publish
+
+      - name: Make an app crash dump to analyze
+        shell: pwsh
+        run: |
+          $dumps = Join-Path $env:LOCALAPPDATA 'CrashDumps'
+          New-Item -ItemType Directory -Force $dumps | Out-Null
+          $wer = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting'
+          New-Item -Path "$wer\LocalDumps" -Force | Out-Null
+          Set-ItemProperty "$wer\LocalDumps" -Name DumpFolder -Value $dumps -Type ExpandString
+          Set-ItemProperty "$wer\LocalDumps" -Name DumpType -Value 1 -Type DWord
+          Set-ItemProperty $wer -Name Disabled -Value 0 -Type DWord
+          Set-ItemProperty $wer -Name DontShowUI -Value 1 -Type DWord
+          Start-Service WerSvc -ErrorAction SilentlyContinue
+          # a process that ends with a fail-fast error, which Windows Error Reporting turns into a dump
+          $p = Start-Process powershell.exe -ArgumentList '-NoProfile','-Command','[Environment]::FailFast(''CrashScope self-test'')' -PassThru
+          $p.WaitForExit(60000) | Out-Null
+          Start-Sleep -Seconds 15
+          Get-ChildItem $dumps | Format-Table Name, Length, LastWriteTime
+
+      - name: Run CrashScope --selftest
+        shell: pwsh
+        run: |
+          $out = Join-Path $pwd 'selftest'
+          $p = Start-Process publish\CrashScope.exe -ArgumentList '--selftest', $out -PassThru
+          if (-not $p.WaitForExit(1500000)) { Stop-Process $p -Force; Write-Host '::warning::CrashScope did not finish in 25 minutes' }
+          Copy-Item (Join-Path $env:APPDATA 'CrashScope\app.log') $out -ErrorAction SilentlyContinue
+          Get-ChildItem $out | Format-Table Name, Length
+          if (Test-Path "$out\selftest.txt") { Get-Content "$out\selftest.txt" }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selftest
+          path: selftest

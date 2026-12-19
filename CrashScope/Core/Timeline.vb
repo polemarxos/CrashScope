@@ -1,0 +1,81 @@
+Option Strict On
+
+Imports System.Collections.Generic
+Imports System.Linq
+
+Namespace CrashScope
+
+    ''' <summary>Puts crash dumps, important events and software installs/updates on one time line, newest first.</summary>
+    Public Module Timeline
+
+        Public Function Build(dumps As IEnumerable(Of DumpFile), findings As IEnumerable(Of EventFinding), reliability As IEnumerable(Of ReliabilityRecord)) As List(Of TimelineItem)
+            Dim items As New List(Of TimelineItem)
+            Dim dl = If(dumps, Enumerable.Empty(Of DumpFile)()).ToList()
+
+            For Each d In dl
+                Dim kind As TimelineKind = If(d.Kind = DumpKind.App, TimelineKind.AppCrash, If(d.Kind = DumpKind.LiveKernel, TimelineKind.DriverHang, TimelineKind.BlueScreen))
+                Dim title As String = If(d.Analysis IsNot Nothing AndAlso d.Analysis.Title <> "", d.Analysis.Title, d.KindText)
+                items.Add(New TimelineItem With {.Time = d.Created, .Kind = kind, .Title = title,
+                                                 .Detail = If(d.Analysis IsNot Nothing, d.Analysis.Summary, ""), .Source = d.Path})
+            Next
+
+            Dim kernelTimes = dl.Where(Function(d) d.Kind <> DumpKind.App).Select(Function(d) d.Created).ToList()
+            For Each f In If(findings, Enumerable.Empty(Of EventFinding)())
+                Dim kind = EventKnowledge.TimelineKindOf(f)
+                For Each e In f.Events
+                    ' a blue screen that also left a dump is already on the list
+                    If f.Key = "BugCheck" AndAlso kernelTimes.Any(Function(t) Math.Abs((t - e.Time).TotalMinutes) < 10) Then Continue For
+                    items.Add(New TimelineItem With {.Time = e.Time, .Kind = kind, .Title = f.Title,
+                                                     .Detail = FirstLine(e.Message), .Source = e.LogName & " / " & e.Provider & " / " & e.EventId})
+                Next
+            Next
+
+            For Each r In If(reliability, Enumerable.Empty(Of ReliabilityRecord)())
+                Dim k = ReliabilityKind(r)
+                If k = TimelineKind.Other Then Continue For
+                items.Add(New TimelineItem With {.Time = r.Time, .Kind = k,
+                                                 .Title = If(r.ProductName <> "", r.ProductName, r.SourceName),
+                                                 .Detail = FirstLine(r.Message), .Source = "Reliability history / " & r.SourceName})
+            Next
+
+            Return items.OrderByDescending(Function(i) i.Time).ToList()
+        End Function
+
+        ''' <summary>Only installs, removals and updates are taken from the reliability history (crashes come from the event log).</summary>
+        Public Function ReliabilityKind(r As ReliabilityRecord) As TimelineKind
+            Dim src As String = If(r.SourceName, "")
+            If src.Equals("MsiInstaller", StringComparison.OrdinalIgnoreCase) Then
+                Select Case r.EventId
+                    Case 1033, 1034, 11707, 11724, 1022, 11728 : Return TimelineKind.Install
+                End Select
+                Return TimelineKind.Other
+            End If
+            If src.IndexOf("WindowsUpdateClient", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                If r.EventId = 19 OrElse r.EventId = 20 Then Return TimelineKind.Update
+                Return TimelineKind.Other
+            End If
+            If src.Equals("Application Installation", StringComparison.OrdinalIgnoreCase) OrElse
+               src.Equals("Microsoft-Windows-Application-Experience", StringComparison.OrdinalIgnoreCase) OrElse
+               src.IndexOf("Store", StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+               src.IndexOf("UserPnp", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                Return TimelineKind.Install
+            End If
+            Return TimelineKind.Other
+        End Function
+
+        Public Function FirstLine(text As String) As String
+            If String.IsNullOrEmpty(text) Then Return ""
+            Dim t As String = text.Trim()
+            Dim i As Integer = t.IndexOfAny({ChrW(13), ChrW(10)})
+            If i > 0 Then t = t.Substring(0, i)
+            If t.Length > 220 Then t = t.Substring(0, 217) & "..."
+            Return t
+        End Function
+
+        ''' <summary>Events from the minutes before a crash (newest first).</summary>
+        Public Function Before(events As IEnumerable(Of LogEvent), crashTime As DateTime, minutes As Integer) As List(Of LogEvent)
+            Dim from As DateTime = crashTime.AddMinutes(-minutes)
+            Return events.Where(Function(e) e.Time >= from AndAlso e.Time <= crashTime.AddMinutes(1)).OrderByDescending(Function(e) e.Time).ToList()
+        End Function
+    End Module
+End Namespace

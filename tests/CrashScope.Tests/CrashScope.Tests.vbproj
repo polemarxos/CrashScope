@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests for CrashScope's logic that doesn't need Windows: dump headers, debugger output parsing, explanations,
+    event grouping, the time line, anonymizing, live activity sums, update helpers. The Core folder is compiled in
+    directly, so the tests also run on Linux.
+    Run: dotnet test tests/CrashScope.Tests/CrashScope.Tests.vbproj
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CrashScope</RootNamespace>
+    <OptionStrict>Off</OptionStrict>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\CrashScope\Core\*.vb" Link="Core\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
+  </ItemGroup>
+
+</Project>

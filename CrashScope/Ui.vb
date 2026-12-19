@@ -1,0 +1,115 @@
+Option Strict Off
+
+Imports System.Drawing
+Imports System.Windows.Forms
+
+Namespace CrashScope
+
+    ''' <summary>Small factory helpers so every page builds its controls the same way (and the theme can restyle them).</summary>
+    Public Module Ui
+
+        Public ReadOnly FontTitle As New Font("Segoe UI Semibold", 15.0F)
+        Public ReadOnly FontSection As New Font("Segoe UI Semibold", 10.5F)
+        Public ReadOnly FontBody As New Font("Segoe UI", 9.75F)
+        Public ReadOnly FontBold As New Font("Segoe UI Semibold", 9.75F)
+        Public ReadOnly FontSmall As New Font("Segoe UI", 8.75F)
+        Public ReadOnly FontMono As New Font("Consolas", 9.0F)
+
+        Public Function Btn(text As String, kind As ButtonKind, Optional width As Integer = 0) As Button
+            Dim b As New Button With {.Text = text, .Tag = kind, .AutoSize = False, .Height = 32, .Margin = New Padding(0, 0, 8, 0)}
+            UiTheme.StyleButton(b, kind)
+            b.Height = 32
+            b.Width = If(width > 0, width, TextRenderer.MeasureText(text, b.Font).Width + 30)
+            Return b
+        End Function
+
+        Public Function Lbl(text As String, Optional font As Font = Nothing, Optional role As String = Nothing) As Label
+            Return New Label With {.Text = text, .AutoSize = True, .Font = If(font, FontBody), .Tag = role,
+                                   .Margin = New Padding(0, 0, 0, 6), .UseMnemonic = False}
+        End Function
+
+        ''' <summary>A label that wraps at the given width (updated by the page when it resizes).</summary>
+        Public Function Para(text As String, width As Integer, Optional font As Font = Nothing, Optional role As String = Nothing) As Label
+            Dim l = Lbl(text, font, role)
+            l.MaximumSize = New Size(Math.Max(100, width), 0)
+            Return l
+        End Function
+
+        ''' <summary>A themed ListView in details mode with an owner-drawn header (so it follows the dark theme).</summary>
+        Public Function List(ParamArray columns As String()) As BufferedListView
+            Dim lv As New BufferedListView With {.View = View.Details, .FullRowSelect = True, .HideSelection = False, .MultiSelect = False,
+                                                 .BorderStyle = BorderStyle.None, .Font = FontBody, .OwnerDraw = True, .Dock = DockStyle.Fill}
+            For Each c In columns
+                Dim parts = c.Split("|"c)
+                Dim w As Integer = If(parts.Length > 1, Integer.Parse(parts(1)), 120)
+                lv.Columns.Add(parts(0), w)
+            Next
+            AddHandler lv.DrawColumnHeader, Sub(s, e) ListPainter.DrawHeader(e, lv.SortColumn, lv.SortAscending)
+            AddHandler lv.DrawItem, Sub(s, e) e.DrawDefault = True
+            AddHandler lv.DrawSubItem, Sub(s, e) e.DrawDefault = True
+            Return lv
+        End Function
+
+        Public Function Toolbar() As FlowLayoutPanel
+            Return New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = 52, .Padding = New Padding(14, 10, 14, 8),
+                                             .WrapContents = False, .AutoScroll = False, .Tag = "card"}
+        End Function
+
+        ''' <summary>A vertical, scrolling stack of controls (the detail panes).</summary>
+        Public Function Stack() As FlowLayoutPanel
+            Return New FlowLayoutPanel With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False,
+                                             .AutoScroll = True, .Padding = New Padding(18, 14, 18, 18), .Tag = "card"}
+        End Function
+
+        ''' <summary>A side-by-side split whose divider follows the theme.</summary>
+        Public Function Split() As SplitContainer
+            Return New SplitContainer With {.Dock = DockStyle.Fill, .Orientation = Orientation.Vertical, .SplitterWidth = 5, .BackColor = UiTheme.Border}
+        End Function
+
+        ''' <summary>Removes and disposes everything in a panel (the detail panes are rebuilt on every selection).</summary>
+        Public Sub ClearPanel(p As Control)
+            Dim old As New System.Collections.Generic.List(Of Control)
+            For Each c As Control In p.Controls
+                old.Add(c)
+            Next
+            p.Controls.Clear()
+            For Each c In old
+                c.Dispose()
+            Next
+        End Sub
+
+        Public Function Gap(h As Integer) As Control
+            Return New Panel With {.Height = h, .Width = 10, .Margin = Padding.Empty}
+        End Function
+
+        Public Function VerdictColor(v As Verdict) As Color
+            Select Case v
+                Case Verdict.Hardware : Return UiTheme.Red
+                Case Verdict.Software : Return UiTheme.Accent
+                Case Verdict.Mixed : Return UiTheme.Warn
+                Case Else : Return Color.FromArgb(107, 114, 128)
+            End Select
+        End Function
+
+        Public Function SeverityColor(s As Severity) As Color
+            Select Case s
+                Case Severity.Critical : Return UiTheme.Red
+                Case Severity.Error : Return Color.FromArgb(234, 88, 12)
+                Case Severity.Warning : Return UiTheme.Warn
+                Case Else : Return Color.FromArgb(107, 114, 128)
+            End Select
+        End Function
+
+        Public Function Pill(text As String, color As Color) As PillLabel
+            Dim p As New PillLabel With {.Text = text, .PillColor = color, .Tag = "keep", .Margin = New Padding(0, 2, 0, 10)}
+            Dim w As Integer = TextRenderer.MeasureText(text, p.Font).Width + 28
+            p.Size = New Size(w, 26)
+            Return p
+        End Function
+
+        Public Sub Status(owner As Control, text As String)
+            Dim f = TryCast(owner.FindForm(), MainForm)
+            If f IsNot Nothing Then f.SetStatus(text)
+        End Sub
+    End Module
+End Namespace
