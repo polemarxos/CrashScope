@@ -43,6 +43,15 @@ Namespace CrashScope
         End Sub
 
         <Fact>
+        Public Sub IgnoresInformationEvents()
+            Dim ok = Ev("System", "Microsoft-Windows-Ntfs", 98, DateTime.Now, "Volume C: is healthy.")
+            ok.Level = 4
+            Assert.Null(EventKnowledge.Classify(ok))
+            ok.Level = 2
+            Assert.NotNull(EventKnowledge.Classify(ok))
+        End Sub
+
+        <Fact>
         Public Sub DotNetCrashTakesAppNameFromMessage()
             Dim f = EventKnowledge.Classify(Ev("Application", ".NET Runtime", 1026, DateTime.Now, "Application: MyTool.exe" & vbCrLf & "CoreCLR Version: 10.0"))
             Assert.Equal(".NET error in MyTool.exe", f.Title)

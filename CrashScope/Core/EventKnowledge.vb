@@ -46,6 +46,9 @@ Namespace CrashScope
         Public Function Classify(e As LogEvent) As EventFinding
             Dim id As Integer = e.EventId
             Dim isApp As Boolean = e.LogName.Equals("Application", StringComparison.OrdinalIgnoreCase)
+            ' only warnings, errors and critical events: the same IDs are used for "all is well" messages by some
+            ' sources (Ntfs 98 is usually "Volume C: is healthy")
+            If e.Level < 1 OrElse e.Level > 3 Then Return Nothing
 
             If isApp Then
                 If id = 1000 AndAlso Prov(e, "Application Error") Then

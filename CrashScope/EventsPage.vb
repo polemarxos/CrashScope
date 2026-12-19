@@ -142,7 +142,13 @@ Namespace CrashScope
             AddPara(f.Title, Ui.FontTitle)
             AddPara(f.Category & "  " & ChrW(&H2022) & "  " & f.Count & " time(s)  " & ChrW(&H2022) & "  first " & f.FirstSeen.ToString("yyyy-MM-dd HH:mm") &
                     ", last " & f.LastSeen.ToString("yyyy-MM-dd HH:mm"), Ui.FontBody, "muted")
-            _detail.Controls.Add(Ui.Pill(If(f.IsHardware, "Points to hardware", "Software / settings"), If(f.IsHardware, UiTheme.Red, UiTheme.Accent)))
+            If f.IsHardware Then
+                _detail.Controls.Add(Ui.Pill("Points to hardware", UiTheme.Red))
+            ElseIf f.Category = "Power" Then
+                _detail.Controls.Add(Ui.Pill("Could be either", UiTheme.Warn))
+            Else
+                _detail.Controls.Add(Ui.Pill("Software / settings", UiTheme.Accent))
+            End If
 
             Section("What it means")
             AddPara(f.Explanation)

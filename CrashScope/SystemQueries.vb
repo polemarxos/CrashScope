@@ -11,11 +11,20 @@ Namespace CrashScope
     Public Module SystemQueries
 
         Public Function ReadReliability(days As Integer) As List(Of ReliabilityRecord)
+            Dim since As String = ManagementDateTimeConverter.ToDmtfDateTime(DateTime.Now.AddDays(-days))
+            Dim list = QueryReliability(" WHERE TimeGenerated >= '" & since & "'")
+            ' some PCs answer the filtered query with "Generic failure": then read everything and filter here
+            If list Is Nothing Then list = QueryReliability("")
+            If list Is Nothing Then Return New List(Of ReliabilityRecord)
+            Dim from As DateTime = DateTime.Now.AddDays(-days)
+            Return list.Where(Function(r) r.Time >= from).ToList()
+        End Function
+
+        Private Function QueryReliability(where As String) As List(Of ReliabilityRecord)
             Dim list As New List(Of ReliabilityRecord)
             Try
-                Dim since As String = ManagementDateTimeConverter.ToDmtfDateTime(DateTime.Now.AddDays(-days))
                 Using s As New ManagementObjectSearcher("root\cimv2",
-                        "SELECT SourceName, EventIdentifier, ProductName, Message, TimeGenerated FROM Win32_ReliabilityRecords WHERE TimeGenerated >= '" & since & "'")
+                        "SELECT SourceName, EventIdentifier, ProductName, Message, TimeGenerated FROM Win32_ReliabilityRecords" & where)
                     s.Options.Timeout = TimeSpan.FromSeconds(60)
                     For Each o As ManagementObject In s.Get()
                         Using o
@@ -30,7 +39,8 @@ Namespace CrashScope
                     Next
                 End Using
             Catch ex As Exception
-                Log.Write("Reading the reliability history failed", ex)
+                Log.Write("Reading the reliability history failed" & If(where = "", "", " (filtered)"), ex)
+                Return Nothing
             End Try
             Return list
         End Function
