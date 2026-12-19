@@ -77,7 +77,7 @@ Namespace CrashScope
 
             _overallBox = New FlowLayoutPanel With {.Dock = DockStyle.Top, .Height = Ui.Dpx(46), .Padding = Ui.DpxPad(14, 8, 14, 4), .WrapContents = False, .Tag = "card"}
 
-            _list = Ui.List("When|130", "What happened|300", "Blamed file|150", "Type|110", "Size|75")
+            _list = Ui.List("When|150", "What happened|290", "Blamed file|150", "Type|110", "Size|75")
             _list.CheckBoxes = True
             AddHandler _list.SelectedIndexChanged, AddressOf OnSelect
 
@@ -338,25 +338,31 @@ Namespace CrashScope
             If analyzed Then
                 Section("Debugger output")
                 _output = New TextBox With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Both, .WordWrap = False, .Font = Ui.FontMono,
-                                            .Size = New Size(ParaWidth(), Ui.Dpx(260)), .Text = a.RawOutput.Replace(vbLf, vbCrLf).Replace(vbCr & vbCrLf, vbCrLf),
+                                            .Size = New Size(ParaWidth(), Ui.Dpx(260)), .Text = AnalysisFirst(a.RawOutput).Replace(vbLf, vbCrLf).Replace(vbCr & vbCrLf, vbCrLf),
                                             .BorderStyle = BorderStyle.FixedSingle}
                 _detail.Controls.Add(_output)
-                ' start at the analysis itself, not at the debugger's start-up messages
-                Dim at As Integer = _output.Text.IndexOf("Bugcheck Analysis", StringComparison.Ordinal)
-                If at < 0 Then at = _output.Text.IndexOf("Exception Analysis", StringComparison.Ordinal)
-                If at > 0 Then
-                    Dim lineStart As Integer = _output.Text.LastIndexOf(vbLf, Math.Max(0, _output.Text.LastIndexOf(vbLf, at) - 1))
-                    _output.SelectionStart = Math.Max(0, lineStart + 1)
-                    _output.SelectionLength = 0
-                    Dim box = _output
-                    AddHandler box.HandleCreated, Sub() box.BeginInvoke(Sub() box.ScrollToCaret())
-                End If
             End If
 
             _detail.ResumeLayout()
             UiTheme.Apply(_detail)
             _detail.AutoScrollPosition = New Point(0, 0)
         End Sub
+
+        ''' <summary>The analysis part of the debugger output first, its start-up messages after it.</summary>
+        Private Shared Function AnalysisFirst(raw As String) As String
+            Dim at As Integer = raw.IndexOf("Bugcheck Analysis", StringComparison.Ordinal)
+            If at < 0 Then at = raw.IndexOf("Exception Analysis", StringComparison.Ordinal)
+            If at <= 0 Then Return raw
+            ' back to the start of the line of stars above the title
+            Dim lineStart As Integer = raw.LastIndexOf(vbLf, at)
+            If lineStart > 0 Then
+                Dim prev As Integer = raw.LastIndexOf(vbLf, lineStart - 1)
+                If prev >= 0 AndAlso raw.Substring(prev + 1, Math.Min(5, lineStart - prev - 1)).StartsWith("*") Then lineStart = prev
+            End If
+            If lineStart < 0 Then lineStart = 0
+            Return raw.Substring(lineStart).TrimStart(ChrW(10), ChrW(13)) & vbLf & vbLf &
+                   "===== Debugger start-up messages =====" & vbLf & raw.Substring(0, lineStart)
+        End Function
 
         Private Async Sub LoadBefore(d As DumpFile, target As ListView)
             Dim evs As List(Of LogEvent) = Nothing
