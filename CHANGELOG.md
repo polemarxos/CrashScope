@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- New installer, `CrashScope-Setup-1.3.2.exe`: puts CrashScope in its own folder (only for you, no administrator needed for the install), with a Start menu entry and an uninstaller. The zip is still there; both update themselves.
+
 ## 1.3.1
 
 - Fixed: when the debugger has no matching Windows symbols (common on Windows Insider builds), its placeholder results ("ntdll.wrong.symbols.dll", a fake stop code) are ignored. CrashScope uses what the dump itself says: the real error code and the module the crash happened in, and notes that a later re-analysis may give more detail.

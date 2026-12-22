@@ -28,7 +28,7 @@ Written in VB.NET (.NET 10, WinForms) for Windows 10 and 11 (x64).
 
 ## Download
 
-Get `CrashScope-win-x64.zip` from the [latest release](https://github.com/polemarxos/CrashScope/releases/latest),
+Get `CrashScope-Setup-x.y.z.exe` (installer: own folder, Start menu entry, uninstall from Windows Settings) or `CrashScope-win-x64.zip` (portable: unzip it into a folder of its own). The zip: from the [latest release](https://github.com/polemarxos/CrashScope/releases/latest),
 unzip it anywhere and run `CrashScope.exe`. It is a single standalone file (no .NET install needed). It asks for
 administrator rights, because the crash dumps, the event logs and the live disk trace need them.
 
