@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- Win32_ReliabilityRecords (Windows reliability history) -->
-    <PackageReference Include="System.Management" Version="10.*" />
+    <PackageReference Include="System.Management" Version="11.*" />
   </ItemGroup>
 
   <ItemGroup>
