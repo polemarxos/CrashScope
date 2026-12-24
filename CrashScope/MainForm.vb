@@ -19,11 +19,12 @@ Namespace CrashScope
         Private ReadOnly _crashes As CrashesPage
         Private ReadOnly _events As EventsPage
         Private ReadOnly _timeline As TimelinePage
-        Private ReadOnly _live As LivePage
         Private ReadOnly _statusLabel As New ToolStripStatusLabel With {.Spring = True, .TextAlign = ContentAlignment.MiddleLeft}
         Private ReadOnly _banner As FlowLayoutPanel
         Private ReadOnly _bannerText As Label
         Private _update As UpdateInfo
+        Private ReadOnly _search As TextBox
+        Private ReadOnly _searchTimer As New Timer With {.Interval = 350}
 
         ''' <summary>Set by "--selftest folder": load, analyze, screenshot every page into that folder, then close.</summary>
         Public Property SelfTestDir As String = ""
@@ -54,11 +55,32 @@ Namespace CrashScope
             Dim subtitle As New Label With {.Text = "Finds out why Windows or an app crashed  " & ChrW(&H2022) & "  version " & Updater.CurrentVersion().ToString(),
                                             .Font = Ui.FontSmall, .AutoSize = True, .Location = New Point(Ui.Dpx(70), Ui.Dpx(38)), .ForeColor = Color.FromArgb(156, 163, 175),
                                             .BackColor = Color.Transparent, .Tag = "keep"}
-            Dim right As New FlowLayoutPanel With {.Dock = DockStyle.Right, .FlowDirection = FlowDirection.RightToLeft, .Width = Ui.Dpx(420), .Padding = Ui.DpxPad(0, 16, 14, 0),
+            Dim right As New FlowLayoutPanel With {.Dock = DockStyle.Right, .FlowDirection = FlowDirection.RightToLeft, .Width = Ui.Dpx(580), .Padding = Ui.DpxPad(0, 16, 14, 0),
                                                    .BackColor = Color.Transparent, .Tag = "keep", .WrapContents = False}
             Dim bUpdate = Ui.Btn("Check for updates", ButtonKind.Header)
             Dim bReport = Ui.Btn("Export report...", ButtonKind.Header)
-            right.Controls.AddRange({bUpdate, bReport})
+            _search = New TextBox With {.Width = Ui.Dpx(250), .Font = Ui.FontBody, .Margin = Ui.DpxPad(0, 4, 16, 0),
+                                        .PlaceholderText = "Search crashes and events..."}
+            right.Controls.AddRange({bUpdate, bReport, _search})
+            ' search after a short pause in typing; Enter searches now, Esc clears
+            AddHandler _search.TextChanged, Sub()
+                                                _searchTimer.Stop()
+                                                _searchTimer.Start()
+                                            End Sub
+            AddHandler _search.KeyDown, Sub(s, e)
+                                            If e.KeyCode = Keys.Escape Then
+                                                _search.Clear()
+                                                e.SuppressKeyPress = True
+                                            ElseIf e.KeyCode = Keys.Enter Then
+                                                e.SuppressKeyPress = True
+                                                _searchTimer.Stop()
+                                                ApplySearch()
+                                            End If
+                                        End Sub
+            AddHandler _searchTimer.Tick, Sub()
+                                              _searchTimer.Stop()
+                                              ApplySearch()
+                                          End Sub
             header.Controls.AddRange({pic, title, subtitle, right})
             AddHandler bUpdate.Click, Async Sub() Await CheckUpdatesAsync(True)
             AddHandler bReport.Click, AddressOf ExportReport
@@ -82,14 +104,13 @@ Namespace CrashScope
             _crashes = New CrashesPage(_state)
             _events = New EventsPage(_state)
             _timeline = New TimelinePage(_state)
-            _live = New LivePage(_state)
-            _pages.AddRange({_crashes, _events, _timeline, _live})
+            _pages.AddRange({_crashes, _events, _timeline})
             For Each p In _pages
                 p.Visible = False
                 _content.Controls.Add(p)
             Next
             _crashes.Visible = True
-            _nav.SetItems("Crashes", "Event logs", "Timeline", "Live activity")
+            _nav.SetItems("Crashes", "Event logs", "Timeline")
             AddHandler _nav.SelectedChanged, Sub() ShowPage(_nav.SelectedIndex)
             AddHandler _events.OpenDump, Async Sub(path, analyze)
                                              _nav.SelectedIndex = 0
@@ -110,6 +131,22 @@ Namespace CrashScope
             Controls.Add(status)
 
             UiTheme.Apply(Me)
+        End Sub
+
+        ''' <summary>Filters the Crashes, Event logs and Timeline pages and shows the number of matches on the tabs.</summary>
+        Private Sub ApplySearch()
+            Dim q As String = _search.Text.Trim()
+            _crashes.SetSearch(q)
+            _events.SetSearch(q)
+            _timeline.SetSearch(q)
+            If q = "" Then
+                _nav.SetItems("Crashes", "Event logs", "Timeline")
+                SetStatus("")
+            Else
+                Dim c As Integer = _crashes.MatchCount, ev As Integer = _events.MatchCount
+                _nav.SetItems("Crashes (" & c & ")", "Event logs (" & ev & ")", "Timeline")
+                SetStatus("Search """ & q & """: " & c & " crash(es) and " & ev & " kind(s) of event match. Press Esc in the search box to clear it.")
+            End If
         End Sub
 
         Private Sub ShowPage(i As Integer)
@@ -175,7 +212,7 @@ Namespace CrashScope
                                                                              End Sub, Threading.CancellationToken.None)
                         Dim files = IO.Directory.GetFiles(DebuggerTool.DebuggerFolder(), "*", IO.SearchOption.AllDirectories)
                         say("debugger download: OK in " & CInt(dsw.Elapsed.TotalSeconds) & " s, " & files.Length & " files, " &
-                            IoAggregator.FormatBytes(files.Sum(Function(f) New IO.FileInfo(f).Length)) & ", Microsoft-signed: " & Signature.IsMicrosoftSigned(got))
+                            Fmt.Bytes(files.Sum(Function(f) New IO.FileInfo(f).Length)) & ", Microsoft-signed: " & Signature.IsMicrosoftSigned(got))
                     Catch ex As Exception
                         say("debugger download FAILED: " & ex.Message)
                     End Try
@@ -196,18 +233,12 @@ Namespace CrashScope
                     End If
                 End If
 
-                Dim names = {"1-crashes", "2-event-logs", "3-timeline", "4-live-activity"}
-                For i As Integer = 0 To 3
+                Dim names = {"1-crashes", "2-event-logs", "3-timeline"}
+                For i As Integer = 0 To 2
                     _nav.SelectedIndex = i
-                    If i = 3 Then
-                        say("live activity: " & _live.StartForTest())
-                        Await Task.Delay(6000)
-                        say("live activity: " & _live.TestSummary())
-                    Else
-                        Await Task.Delay(1500)
-                    End If
+                    Await Task.Delay(1500)
                     Snap(Me, IO.Path.Combine(SelfTestDir, names(i) & ".png"))
-                    ' the lower part of the detail panes, and the grouped live view
+                    ' the lower part of the detail panes
                     If i = 0 Then
                         _crashes.ScrollDetailToEnd()
                         Await Task.Delay(800)
@@ -216,19 +247,32 @@ Namespace CrashScope
                         _events.ScrollDetailToEnd()
                         Await Task.Delay(800)
                         Snap(Me, IO.Path.Combine(SelfTestDir, "2b-event-details.png"))
-                    ElseIf i = 3 Then
-                        _live.SetGroupForTest(True)
-                        Await Task.Delay(2000)
-                        Snap(Me, IO.Path.Combine(SelfTestDir, "4b-live-grouped.png"))
-                        _live.SetGroupForTest(False)
-                        say("live programs: " & _live.TestPrograms())
-                        _live.SetHideForTest(True)
-                        Await Task.Delay(1500)
-                        Snap(Me, IO.Path.Combine(SelfTestDir, "4c-live-hide-microsoft.png"))
-                        say("live with Microsoft hidden: " & _live.TestSummary())
-                        _live.SetHideForTest(False)
                     End If
                 Next
+
+                ' the search box: a word from the test crash, a word from the test events, and one that matches nothing
+                For Each q In {"powershell", "disk", "zzznotfound"}
+                    _search.Text = q
+                    ApplySearch()
+                    say("search '" & q & "': " & _crashes.MatchCount & " crash(es), " & _events.MatchCount & " event kind(s)")
+                Next
+                _search.Text = "powershell"
+                ApplySearch()
+                _nav.SelectedIndex = 0
+                Await Task.Delay(1200)
+                Snap(Me, IO.Path.Combine(SelfTestDir, "4-search-crashes.png"))
+                _search.Text = "disk"
+                ApplySearch()
+                _nav.SelectedIndex = 1
+                Await Task.Delay(1200)
+                Snap(Me, IO.Path.Combine(SelfTestDir, "4b-search-events.png"))
+                _search.Text = "zzznotfound"
+                ApplySearch()
+                _nav.SelectedIndex = 0
+                Await Task.Delay(800)
+                Snap(Me, IO.Path.Combine(SelfTestDir, "4c-search-nothing.png"))
+                _search.Text = ""
+                ApplySearch()
                 _nav.SelectedIndex = 0
 
                 If first IsNot Nothing Then
@@ -346,7 +390,6 @@ Namespace CrashScope
         Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
             Try
                 _crashes.CancelWork()
-                _live.Shutdown()
             Catch
             End Try
             MyBase.OnFormClosing(e)

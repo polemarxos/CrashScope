@@ -8,7 +8,7 @@
 CrashScope finds out why Windows or an app crashed, and tells you what to do about it in plain language. It finds
 every crash dump on the PC (blue screens, driver hangs and app crashes), analyzes them with Microsoft's own debugger,
 reads the Windows event logs for hardware, disk and power problems, and says whether the cause looks like hardware or
-software. It can also show live which program reads and writes which file, like Resource Monitor.
+software. One search box searches all crashes and event logs at once.
 
 Written in VB.NET (.NET 10, WinForms) for Windows 10 and 11 (x64).
 
@@ -16,9 +16,9 @@ Written in VB.NET (.NET 10, WinForms) for Windows 10 and 11 (x64).
 
 ![Crashes page](docs/screenshots/1-crashes.png)
 
-| Event logs | Live activity |
+| Event logs | Search |
 |---|---|
-| ![Event logs page](docs/screenshots/2-event-logs.png) | ![Live activity page](docs/screenshots/4-live-activity.png) |
+| ![Event logs page](docs/screenshots/2-event-logs.png) | ![Searching the event logs](docs/screenshots/4-search.png) |
 
 | Timeline | Ask an AI |
 |---|---|
@@ -30,7 +30,7 @@ Written in VB.NET (.NET 10, WinForms) for Windows 10 and 11 (x64).
 
 Get `CrashScope-Setup-x.y.z.exe` (installer: own folder, Start menu entry, uninstall from Windows Settings) or `CrashScope-win-x64.zip` (portable: unzip it into a folder of its own). The zip: from the [latest release](https://github.com/polemarxos/CrashScope/releases/latest),
 unzip it anywhere and run `CrashScope.exe`. It is a single standalone file (no .NET install needed). It asks for
-administrator rights, because the crash dumps, the event logs and the live disk trace need them.
+administrator rights, because the crash dumps and the event logs need them.
 
 CrashScope updates itself: when a new version is out, a bar at the top offers to install it.
 
@@ -68,14 +68,12 @@ crash dump belongs to it, a button that opens and analyzes that dump.
 Puts crashes, restarts, hardware/disk errors and software installs/updates (from Windows' reliability history) on one
 list. Crashes that start right after an install or update often come from it.
 
-### Live activity
+### Search
 
-Shows which program reads and writes which file right now, using the Windows kernel trace (like Resource Monitor's
-Disk tab): read and write speed, totals and disk response time. Filter, pause, group by program, and record to a CSV
-file. Programs writing more than 10 MB/s are shown in red, more than 1 MB/s in amber. Every program's full path and publisher
-(who signed it) are shown; right-click a row to open its file location or Properties, copy paths or search the web for it, and
-tick *Hide Windows and Microsoft programs* to see only the rest. A second mode shows every file
-read and write, also those served from the cache.
+The search box at the top searches the crashes and the event logs at the same time: program names, file paths, the
+blamed driver, stop codes and error codes (`0x116`, `c0000005`), the explanations, the debugger output and the full
+text of every event. Every word you type must appear, in any order (`nvidia 0x116`, `chrome access`, `disk 153`).
+The tabs show how many crashes and kinds of events match, and the Timeline is filtered too. Press Esc to clear it.
 
 ### Fix buttons
 
@@ -132,10 +130,10 @@ dotnet test tests/CrashScope.Tests/CrashScope.Tests.vbproj
 ```
 
 The tests cover the parts that don't need Windows (dump headers, debugger output parsing, the explanations, event
-grouping, the timeline, anonymizing, the live activity sums and the update helpers), so they also run on Linux.
+grouping, the timeline, anonymizing, the search and the update helpers), so they also run on Linux.
 Pushing a new `<Version>` in `CrashScope/CrashScope.vbproj` to `main` builds, tests and releases it.
 The *Self-test and screenshots* workflow runs the real app on a Windows runner: it makes a crash dump, analyzes it,
-watches disk activity and screenshots every page.
+tries the search and screenshots every page.
 
 ## License
 

@@ -95,7 +95,7 @@ Namespace CrashScope
                                 If n <= 0 Then Exit Do
                                 Await dst.WriteAsync(buf, 0, n, ct)
                                 done += n
-                                progress("Downloading the debugger (" & IoAggregator.FormatBytes(done) & " of " & IoAggregator.FormatBytes(total) & ")",
+                                progress("Downloading the debugger (" & Fmt.Bytes(done) & " of " & Fmt.Bytes(total) & ")",
                                          If(total > 0, CInt(done * 100 \ total), -1))
                             Loop
                         End Using

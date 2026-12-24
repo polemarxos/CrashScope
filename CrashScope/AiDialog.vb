@@ -67,7 +67,7 @@ Namespace CrashScope
             End If
 
             Dim isBig As Boolean = d IsNot Nothing AndAlso d.Size > 200L * 1024 * 1024
-            _includeDump = New CheckBox With {.Text = "Include the dump file itself (" & If(d IsNot Nothing, IoAggregator.FormatBytes(d.Size), "") & ")", .AutoSize = True,
+            _includeDump = New CheckBox With {.Text = "Include the dump file itself (" & If(d IsNot Nothing, Fmt.Bytes(d.Size), "") & ")", .AutoSize = True,
                                               .Checked = d IsNot Nothing AndAlso Not isBig, .Margin = Ui.DpxPad(0, 8, 0, 2)}
             If d IsNot Nothing Then
                 add(_includeDump)
@@ -168,7 +168,7 @@ Namespace CrashScope
                         Clipboard.SetText(pkg.Prompt)
                     Catch
                     End Try
-                    _status.Text = "Saved " & Path.GetFileName(target) & " (" & IoAggregator.FormatBytes(New FileInfo(target).Length) & "). The prompt is copied - paste it into the AI chat and attach the ZIP."
+                    _status.Text = "Saved " & Path.GetFileName(target) & " (" & Fmt.Bytes(New FileInfo(target).Length) & "). The prompt is copied - paste it into the AI chat and attach the ZIP."
                     FixRunner.ShowInExplorer(target)
                 Catch ex As Exception
                     Log.Write("Making the AI package failed", ex)

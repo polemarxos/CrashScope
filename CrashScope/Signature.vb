@@ -81,20 +81,6 @@ Namespace CrashScope
             End Try
         End Function
 
-        ''' <summary>True when the file carries its own signature (Windows' own files are usually signed through catalogs instead).</summary>
-        Public Function HasEmbeddedSignature(path As String) As Boolean
-            Return Signer(path) <> ""
-        End Function
-
-        ''' <summary>The publisher of a validly signed file ("Microsoft Corporation"), or "" when it isn't validly signed.</summary>
-        Public Function Publisher(path As String) As String
-            Dim s As String = Signer(path)
-            If s = "" OrElse Not IsValid(path) Then Return ""
-            Dim bar As Integer = s.IndexOf("|"c)
-            Dim org As String = ProgramRules.OrganizationOf(If(bar >= 0, s.Substring(bar + 1), s))
-            Return If(org <> "", org, If(bar > 0, s.Substring(0, bar), ""))
-        End Function
-
         ''' <summary>A valid signature whose signer is Microsoft.</summary>
         Public Function IsMicrosoftSigned(path As String) As Boolean
             If Not IsValid(path) Then Return False

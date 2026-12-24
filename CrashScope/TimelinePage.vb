@@ -52,7 +52,15 @@ Namespace CrashScope
             Fill()
         End Sub
 
+        Private _query As String = ""
+
+        Public Sub SetSearch(query As String)
+            _query = If(query, "").Trim()
+            Fill()
+        End Sub
+
         Private Function Wanted(i As TimelineItem) As Boolean
+            If Not Search.Matches(i, _query) Then Return False
             Select Case _filter.SelectedIndex
                 Case 1 : Return i.Kind = TimelineKind.BlueScreen OrElse i.Kind = TimelineKind.AppCrash OrElse i.Kind = TimelineKind.DriverHang OrElse i.Kind = TimelineKind.UnexpectedShutdown
                 Case 2 : Return i.Kind = TimelineKind.HardwareError OrElse i.Kind = TimelineKind.DiskError

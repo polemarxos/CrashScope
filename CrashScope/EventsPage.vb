@@ -86,10 +86,25 @@ Namespace CrashScope
             Ui.Status(Me, "Event logs read")
         End Function
 
+        Private _query As String = ""
+
+        ''' <summary>Shows only the events that match the search box (empty = all).</summary>
+        Public Sub SetSearch(query As String)
+            _query = If(query, "").Trim()
+            If _state.EventsLoaded Then FillList()
+        End Sub
+
+        Public ReadOnly Property MatchCount As Integer
+            Get
+                Return _state.Findings.Where(Function(f) Search.Matches(f, _query)).Count()
+            End Get
+        End Property
+
         Private Sub FillList()
+            Dim shown = _state.Findings.Where(Function(f) Search.Matches(f, _query)).ToList()
             _list.BeginUpdate()
             _list.Items.Clear()
-            For Each f In _state.Findings
+            For Each f In shown
                 Dim it As New ListViewItem({f.Severity.ToString(), f.Title, f.Count.ToString(), f.LastSeen.ToString("yyyy-MM-dd HH:mm"), f.Category}) With {.Tag = f}
                 it.ForeColor = Ui.SeverityColor(f.Severity)
                 it.UseItemStyleForSubItems = False
@@ -102,6 +117,21 @@ Namespace CrashScope
             Dim n As Integer = _state.Findings.Count
             _lbl.Text = If(n = 0, "Nothing crash-related in the last " & _state.Settings.EventDays & " days", n & " kind(s) of problem, " &
                            _state.Findings.Sum(Function(f) f.Count) & " event(s) in the last " & _state.Settings.EventDays & " days")
+            If _query <> "" AndAlso n > 0 Then _lbl.Text = shown.Count & " of " & n & " kind(s) of problem match """ & _query & """ (last " & _state.Settings.EventDays & " days)"
+            If n > 0 AndAlso shown.Count = 0 Then
+                _current = Nothing
+                _occ = Nothing
+                _msg = Nothing
+                Ui.ClearPanel(_detail)
+                _paras.Clear()
+                Dim nl = Ui.Para("No event matches """ & _query & """." & vbCrLf & vbCrLf &
+                                 "The search looks in the title, the explanation and the full text of every event. Every word you type must appear. To search further back, choose more days above.",
+                                 ParaWidth(), Ui.FontBody, "muted")
+                _paras.Add(nl)
+                _detail.Controls.Add(nl)
+                UiTheme.Apply(_detail)
+                Return
+            End If
             If n > 0 Then
                 _list.Items(0).Selected = True
             Else

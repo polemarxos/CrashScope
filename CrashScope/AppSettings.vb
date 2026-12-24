@@ -12,9 +12,6 @@ Namespace CrashScope
         Public Property MinutesBeforeCrash As Integer = 10
         Public Property CheckForUpdates As Boolean = True
         Public Property AnonymizeAi As Boolean = True
-        Public Property LiveMode As Integer = 0              ' 0 disk (like Resource Monitor), 1 all file access
-        Public Property LiveByProcess As Boolean = False
-        Public Property LiveHideMicrosoft As Boolean = False
 
         Public Shared Function DataFolder() As String
             Return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CrashScope")

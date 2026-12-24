@@ -80,28 +80,6 @@ Namespace CrashScope
             End Try
         End Sub
 
-        <Runtime.InteropServices.DllImport("shell32.dll", CharSet:=Runtime.InteropServices.CharSet.Unicode)>
-        Private Function SHObjectProperties(hwnd As IntPtr, type As Integer, name As String, page As String) As Boolean
-        End Function
-
-        ''' <summary>The Explorer "Properties" window of a file (details, digital signatures...).</summary>
-        Public Sub ShowProperties(owner As IWin32Window, file As String)
-            If String.IsNullOrEmpty(file) OrElse Not IO.File.Exists(file) Then Return
-            Try
-                SHObjectProperties(If(owner Is Nothing, IntPtr.Zero, owner.Handle), 2, file, Nothing)   ' 2 = SHOP_FILEPATH
-            Catch ex As Exception
-                Log.Write("Could not show properties of " & file, ex)
-            End Try
-        End Sub
-
-        Public Sub OpenFolder(folder As String)
-            Try
-                If IO.Directory.Exists(folder) Then Process.Start(New ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), """" & folder & """") With {.UseShellExecute = False})
-            Catch ex As Exception
-                Log.Write("Could not open " & folder, ex)
-            End Try
-        End Sub
-
         Public Sub ShowInExplorer(file As String)
             Try
                 Process.Start(New ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "/select,""" & file & """") With {.UseShellExecute = False})

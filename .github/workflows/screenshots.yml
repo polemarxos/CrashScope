@@ -1,8 +1,8 @@
 name: Self-test and screenshots
 
 # Started by hand (Actions > Self-test and screenshots > Run workflow). On a real Windows machine it creates an app
-# crash dump, starts CrashScope with --selftest (which downloads the debugger, analyzes the dump, watches live disk
-# activity for a few seconds and screenshots every page), and uploads the screenshots, report and log.
+# crash dump, starts CrashScope with --selftest (which downloads the debugger, analyzes the dump, tries the search
+# and screenshots every page), and uploads the screenshots, report and log.
 on:
   workflow_dispatch:
 

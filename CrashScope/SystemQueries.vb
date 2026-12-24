@@ -92,14 +92,14 @@ Namespace CrashScope
             Dim sticks = Each1("SELECT Capacity, Speed, ConfiguredClockSpeed, Manufacturer FROM Win32_PhysicalMemory",
                                Function(o)
                                    Dim speed As String = Str(If(o("ConfiguredClockSpeed"), o("Speed")))
-                                   Return (IoAggregator.FormatBytes(System.Convert.ToInt64(If(o("Capacity"), 0L))) & " " & Str(o("Manufacturer")) &
+                                   Return (Fmt.Bytes(System.Convert.ToInt64(If(o("Capacity"), 0L))) & " " & Str(o("Manufacturer")) &
                                            If(speed <> "" AndAlso speed <> "0", " @ " & speed & " MT/s", "")).Trim()
                                End Function)
-            sb.AppendLine("RAM: " & IoAggregator.FormatBytes(ram) & If(sticks.Count > 0, " (" & String.Join("; ", sticks) & ")", ""))
+            sb.AppendLine("RAM: " & Fmt.Bytes(ram) & If(sticks.Count > 0, " (" & String.Join("; ", sticks) & ")", ""))
             sb.AppendLine("Graphics: " & String.Join("; ", Each1("SELECT Name, DriverVersion FROM Win32_VideoController",
                                                                Function(o) Str(o("Name")) & " (driver " & Str(o("DriverVersion")) & ")")))
             sb.AppendLine("Disks: " & String.Join("; ", Each1("SELECT Model, Size FROM Win32_DiskDrive",
-                                                            Function(o) Str(o("Model")) & " " & IoAggregator.FormatBytes(System.Convert.ToInt64(If(o("Size"), 0L))))))
+                                                            Function(o) Str(o("Model")) & " " & Fmt.Bytes(System.Convert.ToInt64(If(o("Size"), 0L))))))
             sb.AppendLine("Motherboard: " & String.Join(", ", Each1("SELECT Manufacturer, Product FROM Win32_BaseBoard",
                                                                   Function(o) Str(o("Manufacturer")) & " " & Str(o("Product")))))
             sb.AppendLine("BIOS: " & String.Join(", ", Each1("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS",

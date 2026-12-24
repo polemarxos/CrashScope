@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- New: a search box at the top that searches the crashes and the event logs at once: program names, paths, drivers, stop and error codes, the explanations, the debugger output and the full text of every event. Every word must appear, in any order. The tabs show how many match; Esc clears it.
+- Removed the Live activity page (live disk reads and writes). CrashScope is now only about crashes, so it is smaller and starts no kernel trace.
+
 ## 1.3.2
 
 - New installer, `CrashScope-Setup-1.3.2.exe`: puts CrashScope in its own folder (only for you, no administrator needed for the install), with a Start menu entry and an uninstaller. The zip is still there; both update themselves.

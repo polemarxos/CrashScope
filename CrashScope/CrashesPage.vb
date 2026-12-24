@@ -105,17 +105,37 @@ Namespace CrashScope
 
         ' ---------------- list ----------------
 
+        Private _query As String = ""
+
+        ''' <summary>Shows only the crashes that match the search box (empty = all).</summary>
+        Public Sub SetSearch(query As String)
+            _query = If(query, "").Trim()
+            FillList()
+        End Sub
+
+        Public ReadOnly Property MatchCount As Integer
+            Get
+                Return _state.Dumps.Where(Function(d) Search.Matches(d, _query)).Count()
+            End Get
+        End Property
+
         Private Sub FillList()
             Dim keep As String = If(_current IsNot Nothing, _current.Path, "")
+            Dim shown = _state.Dumps.Where(Function(d) Search.Matches(d, _query)).ToList()
             _list.BeginUpdate()
             _list.Items.Clear()
-            For Each d In _state.Dumps
+            For Each d In shown
                 _list.Items.Add(MakeRow(d))
             Next
             _list.EndUpdate()
             Dim n As Integer = _state.Dumps.Count
             UpdateCount()
             UpdateOverall()
+            If n > 0 AndAlso shown.Count = 0 Then
+                ShowEmpty("No crash matches """ & _query & """." & vbCrLf & vbCrLf &
+                          "The search looks in everything about a crash: the program, the blamed file, the error, the explanation and the debugger's output. Every word you type must appear.")
+                Return
+            End If
             If n = 0 Then
                 ShowEmpty("No crash dumps were found." & vbCrLf & vbCrLf &
                           "Windows only keeps dumps when 'Write debugging information' is on (System > About > Advanced system settings > Startup and Recovery). " &
@@ -136,7 +156,7 @@ Namespace CrashScope
             Dim what As String = If(a IsNot Nothing AndAlso a.Title <> "", a.Title, d.KindText)
             Dim blamed As String = If(a IsNot Nothing, a.Culprit, "")
             If blamed = "" AndAlso d.Kind = DumpKind.LiveKernel Then blamed = d.Hint
-            Dim it As New ListViewItem({d.Created.ToString("yyyy-MM-dd HH:mm"), what, blamed, d.ShortKind, IoAggregator.FormatBytes(d.Size)}) With {.Tag = d, .UseItemStyleForSubItems = False}
+            Dim it As New ListViewItem({d.Created.ToString("yyyy-MM-dd HH:mm"), what, blamed, d.ShortKind, Fmt.Bytes(d.Size)}) With {.Tag = d, .UseItemStyleForSubItems = False}
             ' blue screens get a red type column
             If d.Kind = DumpKind.KernelMini OrElse d.Kind = DumpKind.KernelFull Then it.SubItems(3).ForeColor = UiTheme.Red
             Return it
@@ -157,6 +177,7 @@ Namespace CrashScope
             Dim n As Integer = _state.Dumps.Count
             Dim notAnalyzed As Integer = _state.Dumps.Where(Function(d) d.Analysis Is Nothing OrElse d.Analysis.RawOutput = "").Count()
             _lblCount.Text = If(n = 0, "No crash dumps found", n & " dump(s)" & If(notAnalyzed > 0, ", " & notAnalyzed & " not analyzed yet", ", all analyzed"))
+            If _query <> "" AndAlso n > 0 Then _lblCount.Text = MatchCount & " of " & n & " dump(s) match """ & _query & """"
         End Sub
 
         Private Sub UpdateOverall()
@@ -264,7 +285,7 @@ Namespace CrashScope
             _output = Nothing
 
             AddPara(If(a.Title <> "", a.Title, d.KindText), Ui.FontTitle)
-            AddPara(d.KindText & "  " & ChrW(&H2022) & "  " & d.Created.ToString("dddd yyyy-MM-dd HH:mm") & "  " & ChrW(&H2022) & "  " & IoAggregator.FormatBytes(d.Size), Ui.FontBody, "muted")
+            AddPara(d.KindText & "  " & ChrW(&H2022) & "  " & d.Created.ToString("dddd yyyy-MM-dd HH:mm") & "  " & ChrW(&H2022) & "  " & Fmt.Bytes(d.Size), Ui.FontBody, "muted")
             _detail.Controls.Add(Ui.Pill(Explainer.VerdictText(a.Verdict), Ui.VerdictColor(a.Verdict)))
 
             If a.Summary <> "" Then AddPara(a.Summary, Ui.FontBold)
@@ -498,7 +519,7 @@ Namespace CrashScope
                 Return
             End If
             Dim big = todo.Where(Function(d) d.Kind = DumpKind.KernelFull).ToList()
-            If big.Count > 0 AndAlso MessageBox.Show(FindForm(), "This includes the full memory dump (" & IoAggregator.FormatBytes(big(0).Size) & "), which takes longer. Analyze everything?",
+            If big.Count > 0 AndAlso MessageBox.Show(FindForm(), "This includes the full memory dump (" & Fmt.Bytes(big(0).Size) & "), which takes longer. Analyze everything?",
                                                      "CrashScope", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) <> DialogResult.OK Then
                 todo = todo.Except(big).ToList()
             End If
@@ -568,7 +589,7 @@ Namespace CrashScope
                 Return
             End If
             Dim total As Long = ticked.Sum(Function(x) x.Size)
-            If MessageBox.Show(FindForm(), "Move " & ticked.Count & " dump file(s) (" & IoAggregator.FormatBytes(total) & ") to the Recycle Bin?" & vbCrLf & vbCrLf &
+            If MessageBox.Show(FindForm(), "Move " & ticked.Count & " dump file(s) (" & Fmt.Bytes(total) & ") to the Recycle Bin?" & vbCrLf & vbCrLf &
                                "You can restore them from the Recycle Bin. Once they are gone, these crashes can't be analyzed anymore.",
                                "CrashScope", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.OK Then Return
             Dim failed As New List(Of String)
